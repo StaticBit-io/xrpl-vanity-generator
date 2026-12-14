@@ -22,6 +22,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     timeout-minutes: 45
     permissions:
       contents: write
@@ -123,3 +125,142 @@ jobs:
           More: https://xrpl-vanity.staticbit.io/desktop/
           EOF
           gh release create "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256" --title "XRPL Vanity $VERSION for Windows" --notes-file notes.md --verify-tag
+
+  # The macOS disk image: a universal Mac Catalyst app (Apple silicon and Intel), signed with the
+  # Developer ID of SBP Labs Inc and notarized, so it opens on any Mac without a Gatekeeper override.
+  # It runs after the Windows job because that job creates the release this one adds to. Run by hand,
+  # it builds the same DMG and uploads it as a run artifact; without the signing secrets that DMG is
+  # unsigned, which only a push of a tag refuses.
+  #
+  # Secrets: MACOS_CERTIFICATE_P12 (base64 of the Developer ID Application identity exported as
+  # .p12), MACOS_CERTIFICATE_PASSWORD, MACOS_CODESIGN_IDENTITY (its full name), and for notarization
+  # an App Store Connect API key: NOTARY_API_KEY_P8 (base64 of the .p8), NOTARY_KEY_ID,
+  # NOTARY_ISSUER_ID.
+  macos:
+    needs: release
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The runner carries several Xcodes; take the newest. The maccatalyst workload pins the Xcode it
+      # was released with and refuses newer ones, so the script is told to skip that check.
+      - name: Select Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+      - run: dotnet workload install maui-maccatalyst
+
+      - name: Import the signing identity
+        id: signing
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+          NOTARY_P8: ${{ secrets.NOTARY_API_KEY_P8 }}
+        shell: bash
+        run: |
+          if [ -z "$P12" ] || [ -z "$IDENTITY" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::A release needs MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD and MACOS_CODESIGN_IDENTITY"
+              exit 1
+            fi
+            echo "::warning::No signing secrets: the DMG is unsigned"
+            exit 0
+          fi
+          # A keychain of its own, unlocked for the job and gone with the runner.
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
+          security import "$RUNNER_TEMP/identity.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/identity.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+          if [ -n "$NOTARY_P8" ]; then
+            echo "$NOTARY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            echo "notary_key=$RUNNER_TEMP/notary.p8" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "::error::A release needs NOTARY_API_KEY_P8, NOTARY_KEY_ID and NOTARY_ISSUER_ID"
+            exit 1
+          fi
+
+      # app/build-macos.sh builds the universal app, refuses one without the stylesheet or an
+      # architecture, wraps it in the DMG, signs and notarizes it and writes the SHA-256. A local run
+      # of the script produces the same image.
+      - name: Build the DMG
+        id: dmg
+        shell: bash
+        env:
+          CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          NOTARY_KEY_PATH: ${{ steps.signing.outputs.notary_key }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          VANITY_SKIP_XCODE_CHECK: 1
+        run: |
+          dmg="$(./app/build-macos.sh artifacts | tail -1)"
+          name="$(basename "$dmg")"
+          cp "$dmg" "$dmg.sha256" .
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d' ' -f1 "$name.sha256")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
+        with:
+          name: ${{ steps.dmg.outputs.name }}
+          path: |
+            ${{ steps.dmg.outputs.name }}
+            ${{ steps.dmg.outputs.name }}.sha256
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/attest-build-provenance@v2
+        if: github.event_name == 'push'
+        with:
+          subject-path: ${{ steps.dmg.outputs.name }}
+
+      # The Windows job created the release; the DMG joins it, and its notes gain a macOS section.
+      - name: Add the DMG to the release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          NAME: ${{ steps.dmg.outputs.name }}
+          SHA256: ${{ steps.dmg.outputs.sha256 }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256"
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
+          cat >> notes.md <<EOF
+
+          ## macOS
+
+          The desktop application for macOS 12 or newer, one app for Apple silicon and Intel, signed by SBP Labs Inc and notarized by Apple.
+
+          1. Download \`$NAME\` and open it.
+          2. Drag **XRPL Vanity** onto **Applications**, then start it from there.
+
+          The search runs on the CPU. Results and settings live in \`~/Library/Application Support/io.staticbit.vanity\`; the key that encrypts \`results.dat\` is in your login Keychain under \`io.staticbit.vanity\`. Deleting the application leaves both in place.
+
+          **SHA-256:** \`$SHA256\`
+
+          \`\`\`
+          gh attestation verify $NAME -R $GITHUB_REPOSITORY
+          \`\`\`
+          EOF
+          gh release edit "$GITHUB_REF_NAME" --title "XRPL Vanity $VERSION" --notes-file notes.md

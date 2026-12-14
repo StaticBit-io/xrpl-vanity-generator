@@ -407,6 +407,43 @@ Windows in MAUI 10.0.110: the handler builds an environment from it and then cal
 `WEBVIEW2_USER_DATA_FOLDER` for the process instead, which the WebView2 loader reads; a value
 set outside the process wins.
 
+## macOS disk image
+
+`app/build-macos.sh` builds `XrplVanity-<version>-macos-universal.dmg`: one Mac Catalyst app for
+Apple silicon and Intel (macOS 12 or newer), with a link to Applications to drag it onto. The
+release workflow runs the same script on a `macos-26` runner after the Windows job and adds the DMG
+and its `.sha256` to the release.
+
+```bash
+CODESIGN_IDENTITY="Developer ID Application: SBP Labs Inc (6HNP4L2QRV)" \
+NOTARY_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 NOTARY_KEY_ID=XXXXXXXXXX NOTARY_ISSUER_ID=<issuer uuid> \
+VANITY_SKIP_XCODE_CHECK=1 ./app/build-macos.sh
+```
+
+Without `CODESIGN_IDENTITY` the DMG is unsigned; without the three `NOTARY_*` variables it is
+signed but not notarized, and Gatekeeper refuses it on any other Mac. The app is signed under the
+hardened runtime with `Platforms/MacCatalyst/Entitlements.plist`, whose only entitlement,
+`com.apple.security.cs.allow-jit`, lets the .NET runtime compile code; without it the app is killed
+at start.
+
+### Signing secrets
+
+The workflow reads these repository secrets; a pushed `app-v*` tag fails without them:
+
+| Secret | What |
+| --- | --- |
+| `MACOS_CERTIFICATE_P12` | base64 of the Developer ID Application identity (certificate and private key) exported from Keychain Access as `.p12`: `base64 -i identity.p12 \| pbcopy` |
+| `MACOS_CERTIFICATE_PASSWORD` | the password set on that export |
+| `MACOS_CODESIGN_IDENTITY` | `Developer ID Application: SBP Labs Inc (6HNP4L2QRV)` |
+| `NOTARY_API_KEY_P8` | base64 of an App Store Connect API key (`.p8`, role Developer or higher) |
+| `NOTARY_KEY_ID` | that key's id |
+| `NOTARY_ISSUER_ID` | the issuer id shown above the keys in App Store Connect |
+
+Only the Account Holder of the team can create a Developer ID certificate. The current one expires
+on 13 January 2028; renew it before then and update the two certificate secrets. The app's Keychain
+entry trusts the signing team's designated requirement, so users are not asked again after an update
+signed by the same team.
+
 ## Fonts and third-party assets
 
 | Asset | Version | Licence |

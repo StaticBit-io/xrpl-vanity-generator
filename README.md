@@ -424,6 +424,9 @@ Add `-p:ValidateXcodeVersion=false` when the installed Xcode is newer than the o
 the workload was released for. `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
 tool run on an SDK that has only .NET 10.
 
+Releases carry a signed and notarized `XrplVanity-<version>-macos-universal.dmg` built by
+`app/build-macos.sh`; see [docs/desktop-app.md](docs/desktop-app.md#macos-disk-image).
+
 Differences from Windows:
 
 - The search runs on the CPU only. Apple's OpenCL is not offered: on an Apple M3 it
@@ -431,7 +434,7 @@ Differences from Windows:
   reference), so it is left out rather than producing results no seed can open.
 - Seeds are sealed with AES-256-GCM under a key kept in the login Keychain
   (service `io.staticbit.vanity`), in `~/Library/Application Support/io.staticbit.vanity`.
-  A rebuilt app is asked once whether it may read that key.
+  A locally rebuilt, unsigned app is asked once whether it may read that key.
 - There is no tray: closing the window stops the search, clears a copied seed and quits.
 - Export asks for a folder; the file goes there under the suggested name, never over
   an existing file.
