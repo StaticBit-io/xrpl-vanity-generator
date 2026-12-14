@@ -409,6 +409,33 @@ See [docs/desktop-app.md](docs/desktop-app.md) for the requirements, how to buil
 and run it from source, how to sign and install the MSIX, and the manual smoke
 checklist.
 
+### macOS
+
+The same application builds for macOS as a Mac Catalyst app. It needs Xcode and the
+`maui-maccatalyst` workload (`sudo dotnet workload install maui-maccatalyst`). On a Mac
+the project targets only `net10.0-maccatalyst`, so no Windows workload is needed:
+
+```bash
+DOTNET_ROLL_FORWARD=LatestMajor dotnet build src/XrplVanity.App -c Debug
+open "src/XrplVanity.App/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/XRPL Vanity.app"
+```
+
+Add `-p:ValidateXcodeVersion=false` when the installed Xcode is newer than the one
+the workload was released for. `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
+tool run on an SDK that has only .NET 10.
+
+Differences from Windows:
+
+- The search runs on the CPU only. Apple's OpenCL is not offered: on an Apple M3 it
+  derives wrong keys (every address in `GpuPipelineTests` differed from the CPU
+  reference), so it is left out rather than producing results no seed can open.
+- Seeds are sealed with AES-256-GCM under a key kept in the login Keychain
+  (service `io.staticbit.vanity`), in `~/Library/Application Support/io.staticbit.vanity`.
+  A rebuilt app is asked once whether it may read that key.
+- There is no tray: closing the window stops the search, clears a copied seed and quits.
+- Export asks for a folder; the file goes there under the suggested name, never over
+  an existing file.
+
 ## Use as a library
 
 The search engine is also packaged as a NuGet package, `StaticBit.XrplVanity.Core`,

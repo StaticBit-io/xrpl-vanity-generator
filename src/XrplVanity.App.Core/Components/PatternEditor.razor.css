@@ -36,12 +36,14 @@
 .pattern-problem { color: var(--yellow); font-size: 12px; margin-top: 6px; }
 .pattern-hint { color: var(--text-secondary); font-size: 12px; margin-top: 6px; }
 /* Once the boxes, the options and the list buttons no longer fit one row with room left to type,
-   the options and buttons move to a row of their own under the boxes. A pair needs that sooner. */
-@container patterns (max-width: 720px) {
+   the options and buttons move to a row of their own under the boxes. A pair needs that sooner.
+   The tools take about 540px with the longest labels (Russian), the select 140px; below 900px of
+   card the single box would be left with a sliver to type in, which the 900x600 minimum window hit. */
+@container patterns (max-width: 900px) {
   .pattern-entry { grid-template-columns: 140px 1fr; }
   .pattern-entry .entry-tools { grid-column: 1 / -1; }
 }
-@container patterns (max-width: 900px) {
+@container patterns (max-width: 1120px) {
   .pattern-entry.paired { grid-template-columns: 140px 1fr 1fr; }
   .pattern-entry.paired .entry-tools { grid-column: 1 / -1; }
 }

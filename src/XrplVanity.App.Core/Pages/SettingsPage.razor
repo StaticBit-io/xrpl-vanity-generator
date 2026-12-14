@@ -28,16 +28,19 @@
           <div class="desc language-not-remembered" role="status">@T[SettingsText.LanguageNotRemembered]</div>
         }
       </TutorialRegion>
-      <TutorialRegion Name="@TutorialRegions.SettingsOther">
-        <div class="srow">
-          <div>@T[SettingsText.CloseButtonLabel]<div class="desc">@T[SettingsText.CloseButtonDesc]</div></div>
-          <select class="close-behavior form-select" @onchange="OnCloseBehaviorChanged">
-            <option value="Ask" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.Ask)">@T[SettingsText.CloseAsk]</option>
-            <option value="MinimizeToTray" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.MinimizeToTray)">@T[ShellText.MinimiseToTray]</option>
-            <option value="Exit" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.Exit)">@T[ShellText.Exit]</option>
-          </select>
-        </div>
-      </TutorialRegion>
+      @if (Window.HasCloseChoice)
+      {
+        <TutorialRegion Name="@TutorialRegions.SettingsOther">
+          <div class="srow">
+            <div>@T[SettingsText.CloseButtonLabel]<div class="desc">@T[SettingsText.CloseButtonDesc]</div></div>
+            <select class="close-behavior form-select" @onchange="OnCloseBehaviorChanged">
+              <option value="Ask" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.Ask)">@T[SettingsText.CloseAsk]</option>
+              <option value="MinimizeToTray" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.MinimizeToTray)">@T[ShellText.MinimiseToTray]</option>
+              <option value="Exit" selected="@(Vm.Settings.CloseBehavior == CloseBehavior.Exit)">@T[ShellText.Exit]</option>
+            </select>
+          </div>
+        </TutorialRegion>
+      }
       <TutorialRegion Name="@TutorialRegions.SettingNotifications">
         <div class="srow">
           <div>@T[SettingsText.NotificationsLabel]<div class="desc">@T[Notifications.IsAvailable ? SettingsText.NotificationsDesc : SettingsText.NotificationsDescUnavailable]</div></div>
