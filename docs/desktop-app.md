@@ -412,8 +412,21 @@ set outside the process wins.
 `app/build-macos.sh` (`build`, then `package`, or both with no argument) builds
 `XrplVanity-<version>-macos-universal.dmg`: one Mac Catalyst app for
 Apple silicon and Intel (macOS 12 or newer), with a link to Applications to drag it onto. The
-release workflow runs the same script on a `macos-26` runner after the Windows job and adds the DMG
-and its `.sha256` to the release.
+same script runs in `.github/workflows/macos-release.yml` on a `macos-26` runner.
+
+The macOS release is independent of the Windows one. Push a tag `app-mac-v<version>` (on a commit of
+`main` whose `VanityVersion` is `<version>`, as for Windows) and the workflow publishes a release of
+its own, "XRPL Vanity <version> for macOS", with the DMG and its `.sha256`. Either platform can ship,
+fail or be withdrawn without touching the other — if Apple revoked the certificate, the Windows
+releases would stay as they are. The macOS release is never marked *latest*: the site's download
+link points at `releases/latest` for the Windows ZIP.
+
+```bash
+git tag app-mac-v1.1.0 && git push origin app-mac-v1.1.0
+```
+
+The run then waits for an approval of the `macos-release` environment (Actions → the run → Review
+deployments), which any device can give.
 
 ```bash
 CODESIGN_IDENTITY="Developer ID Application: <name> (<team id>)" \
@@ -433,12 +446,12 @@ The repository is public, so the signing material sits in the `macos-release` en
 repository secrets, and the workflow compiles the app before it decodes any of it. Settings:
 
 - **Environments → macos-release:** deployment branches and tags limited to the tag pattern
-  `app-v*`, and a required reviewer, so every release waits for an approval before it can sign.
-- **Rules → Rulesets:** a tag ruleset for `app-v*` that restricts creations, updates and deletions
+  `app-mac-v*`, and a required reviewer, so every release waits for an approval before it can sign.
+- **Rules → Rulesets:** a tag ruleset for `app-v*` and `app-mac-v*` that restricts creations, updates and deletions
   to admins, so nobody else can point a release tag at a commit with an edited workflow.
 
 A manual run of the workflow uses the `macos-build` environment, which holds nothing, and produces an
-unsigned DMG. The `macos-release` environment holds these; a pushed `app-v*` tag fails without them:
+unsigned DMG. The `macos-release` environment holds these; a pushed `app-mac-v*` tag fails without them:
 
 | Name | Kind | What |
 | --- | --- | --- |

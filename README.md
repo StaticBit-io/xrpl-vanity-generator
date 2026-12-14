@@ -424,8 +424,9 @@ Add `-p:ValidateXcodeVersion=false` when the installed Xcode is newer than the o
 the workload was released for. `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
 tool run on an SDK that has only .NET 10.
 
-Releases carry a signed and notarized `XrplVanity-<version>-macos-universal.dmg` built by
-`app/build-macos.sh`; see [docs/desktop-app.md](docs/desktop-app.md#macos-disk-image).
+Releases tagged `app-mac-v<version>`, separate from the Windows ones, carry a signed and notarized
+`XrplVanity-<version>-macos-universal.dmg` built by `app/build-macos.sh`; see
+[docs/desktop-app.md](docs/desktop-app.md#macos-disk-image).
 
 Differences from Windows:
 
