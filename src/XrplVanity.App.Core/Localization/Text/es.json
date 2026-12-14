@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}: {count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "Guardado en results.dat, cifrado con Windows DPAPI para esta cuenta de usuario. Nada más en el disco contiene una semilla.",
+  "History.StorageNote": "Guardado en results.dat, cifrado para esta cuenta de usuario (Windows DPAPI o una clave guardada en el llavero de macOS). Nada más en el disco contiene una semilla.",
   "History.DeleteOneTitle": "¿Eliminar este resultado?",
   "History.DeleteOneMessage": "Su semilla se elimina con él. La semilla solo existe en results.dat, así que no se puede deshacer.",
   "History.DeleteManyTitle": { "one": "¿Eliminar {count} resultado?", "other": "¿Eliminar {count} resultados?" },

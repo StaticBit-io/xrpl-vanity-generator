@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}: {count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "Gespeichert in results.dat, verschlüsselt mit Windows DPAPI für dieses Benutzerkonto. Sonst enthält nichts auf der Festplatte einen Seed.",
+  "History.StorageNote": "Gespeichert in results.dat, verschlüsselt für dieses Benutzerkonto (Windows DPAPI oder ein Schlüssel im macOS-Schlüsselbund). Sonst enthält nichts auf der Festplatte einen Seed.",
   "History.DeleteOneTitle": "Dieses Ergebnis löschen?",
   "History.DeleteOneMessage": "Sein Seed wird mitgelöscht. Den Seed gibt es nur in results.dat, das Löschen lässt sich nicht rückgängig machen.",
   "History.DeleteManyTitle": { "one": "{count} Ergebnis löschen?", "other": "{count} Ergebnisse löschen?" },

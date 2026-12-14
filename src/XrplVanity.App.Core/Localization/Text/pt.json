@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}: {count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "Salvo em results.dat, criptografado com o Windows DPAPI para esta conta de usuário. Nada mais no disco contém uma seed.",
+  "History.StorageNote": "Salvo em results.dat, criptografado para esta conta de usuário (Windows DPAPI ou uma chave guardada nas Chaves do macOS). Nada mais no disco contém uma seed.",
   "History.DeleteOneTitle": "Excluir este resultado?",
   "History.DeleteOneMessage": "A seed dele é excluída junto. A seed só existe em results.dat, então não dá para desfazer.",
   "History.DeleteManyTitle": { "one": "Excluir {count} resultado?", "other": "Excluir {count} resultados?" },

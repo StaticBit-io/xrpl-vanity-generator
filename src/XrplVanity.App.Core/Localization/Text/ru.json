@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}: {count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "Хранится в results.dat и зашифровано Windows DPAPI для этой учётной записи. Больше нигде на диске seed нет.",
+  "History.StorageNote": "Хранится в results.dat и зашифровано для этой учётной записи (Windows DPAPI или ключом из связки ключей macOS). Больше нигде на диске seed нет.",
   "History.DeleteOneTitle": "Удалить этот результат?",
   "History.DeleteOneMessage": "Его seed удалится вместе с ним. Seed есть только в results.dat, поэтому отменить удаление нельзя.",
   "History.DeleteManyTitle": { "one": "Удалить {count} результат?", "few": "Удалить {count} результата?", "many": "Удалить {count} результатов?", "other": "Удалить {count} результата?" },

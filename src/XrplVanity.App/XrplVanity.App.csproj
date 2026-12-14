@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <TargetFrameworks>net10.0-windows10.0.22621.0</TargetFrameworks>
+    <!-- Windows builds the WinUI app; macOS builds the Mac Catalyst app (needs Xcode and the
+         maccatalyst workload). Each host builds only its own target, so neither needs the other's
+         workload. -->
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('osx'))">net10.0-windows10.0.22621.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-maccatalyst</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>XrplVanity.App</RootNamespace>
     <UseMaui>true</UseMaui>
@@ -19,6 +23,9 @@
          drift; ApplicationVersion is a per-build integer that Windows does not use. -->
     <ApplicationDisplayVersion>$(VanityVersion)</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <WindowsPackageType>MSIX</WindowsPackageType>
@@ -28,8 +35,20 @@
 
   <!-- Debug runs unpackaged so it launches straight from bin/ with no signing certificate;
        Release keeps MSIX, which is what the app ships as. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' And '$(Configuration)' == 'Debug'">
     <WindowsPackageType>None</WindowsPackageType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <!-- Release is what ships: one universal app for Apple silicon and Intel, as a plain .app (the
+       DMG is made by app/build-macos.sh, not as an installer package). The build is unsigned on
+       purpose: app/build-macos.sh signs it afterwards, so no build step runs with the key. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' And '$(Configuration)' == 'Release'">
+    <RuntimeIdentifiers>maccatalyst-arm64;maccatalyst-x64</RuntimeIdentifiers>
+    <CreatePackage>false</CreatePackage>
   </PropertyGroup>
 
   <!--
@@ -55,7 +74,16 @@
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
     <PackageReference Include="H.NotifyIcon.Maui" Version="2.4.1" />
+  </ItemGroup>
+
+  <!-- Services\ holds the WinUI implementations; the Mac ones live in Platforms\MacCatalyst,
+       which MAUI compiles only for that target. -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'">
+    <Compile Remove="Services\**" />
   </ItemGroup>
 
   <ItemGroup>

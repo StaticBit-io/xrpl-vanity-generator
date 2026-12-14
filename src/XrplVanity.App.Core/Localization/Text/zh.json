@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}：{count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "保存在 results.dat 中，并用 Windows DPAPI 为当前用户账户加密。磁盘上没有其他任何地方保存种子。",
+  "History.StorageNote": "保存在 results.dat 中，并为当前用户账户加密（Windows DPAPI，或保存在 macOS 钥匙串中的密钥）。磁盘上没有其他任何地方保存种子。",
   "History.DeleteOneTitle": "删除这个结果？",
   "History.DeleteOneMessage": "它的种子会一并删除。种子只存在于 results.dat 中，因此无法撤销。",
   "History.DeleteManyTitle": { "other": "删除 {count} 个结果？" },
