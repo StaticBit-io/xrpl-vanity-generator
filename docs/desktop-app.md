@@ -407,6 +407,66 @@ Windows in MAUI 10.0.110: the handler builds an environment from it and then cal
 `WEBVIEW2_USER_DATA_FOLDER` for the process instead, which the WebView2 loader reads; a value
 set outside the process wins.
 
+## macOS disk image
+
+`app/build-macos.sh` (`build`, then `package`, or both with no argument) builds
+`XrplVanity-<version>-macos-universal.dmg`: one Mac Catalyst app for
+Apple silicon and Intel (macOS 12 or newer), with a link to Applications to drag it onto. The
+same script runs in `.github/workflows/macos-release.yml` on a `macos-26` runner.
+
+The macOS release is independent of the Windows one. Push a tag `app-mac-v<version>` (on a commit of
+`main` whose `VanityVersion` is `<version>`, as for Windows) and the workflow publishes a release of
+its own, "XRPL Vanity <version> for macOS", with the DMG and its `.sha256`. Either platform can ship,
+fail or be withdrawn without touching the other — if Apple revoked the certificate, the Windows
+releases would stay as they are. The macOS release is never marked *latest*: the site's download
+link points at `releases/latest` for the Windows ZIP.
+
+```bash
+git tag app-mac-v1.1.0 && git push origin app-mac-v1.1.0
+```
+
+The run then waits for an approval of the `macos-release` environment (Actions → the run → Review
+deployments), which any device can give.
+
+```bash
+CODESIGN_IDENTITY="Developer ID Application: <name> (<team id>)" \
+NOTARY_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 NOTARY_KEY_ID=XXXXXXXXXX NOTARY_ISSUER_ID=<issuer uuid> \
+VANITY_SKIP_XCODE_CHECK=1 ./app/build-macos.sh
+```
+
+Without `CODESIGN_IDENTITY` the DMG is unsigned; without the three `NOTARY_*` variables it is
+signed but not notarized, and Gatekeeper refuses it on any other Mac. `package` signs the compiled
+app inside out under the hardened runtime with `Platforms/MacCatalyst/Entitlements.plist`, whose only entitlement,
+`com.apple.security.cs.allow-jit`, lets the .NET runtime compile code; without it the app is killed
+at start.
+
+### Signing secrets
+
+The repository is public, so the signing material sits in the `macos-release` environment, not in
+repository secrets, and the workflow compiles the app before it decodes any of it. Settings:
+
+- **Environments → macos-release:** deployment branches and tags limited to the tag pattern
+  `app-mac-v*`, and a required reviewer, so every release waits for an approval before it can sign.
+- **Rules → Rulesets:** a tag ruleset for `app-v*` and `app-mac-v*` that restricts creations, updates and deletions
+  to admins, so nobody else can point a release tag at a commit with an edited workflow.
+
+A manual run of the workflow uses the `macos-build` environment, which holds nothing, and produces an
+unsigned DMG. The `macos-release` environment holds these; a pushed `app-mac-v*` tag fails without them:
+
+| Name | Kind | What |
+| --- | --- | --- |
+| `MACOS_CERTIFICATE_P12` | secret | base64 of the Developer ID Application identity (certificate and private key) exported from Keychain Access as `.p12`: `base64 -i identity.p12 \| pbcopy` |
+| `MACOS_CERTIFICATE_PASSWORD` | secret | the password set on that export |
+| `MACOS_CODESIGN_IDENTITY` | variable | the identity's full name, `Developer ID Application: <name> (<team id>)`, as `security find-identity -v -p codesigning` prints it |
+| `NOTARY_API_KEY_P8` | secret | base64 of an App Store Connect API key (`.p8`, role Developer or higher) |
+| `NOTARY_KEY_ID` | variable | that key's id |
+| `NOTARY_ISSUER_ID` | variable | the issuer id shown above the keys in App Store Connect |
+
+Only the Account Holder of the team can create a Developer ID certificate. The current one expires
+on 13 January 2028; renew it before then and update the two certificate secrets. The app's Keychain
+entry trusts the signing team's designated requirement, so users are not asked again after an update
+signed by the same team.
+
 ## Fonts and third-party assets
 
 | Asset | Version | Licence |

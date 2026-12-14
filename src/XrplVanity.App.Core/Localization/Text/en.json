@@ -174,7 +174,7 @@
   "History.PatternOption": "{pattern} ({position})",
   "History.OptionCount": "{label}: {count}",
   "History.ActionFailed": "{detail}",
-  "History.StorageNote": "Stored in results.dat, encrypted with Windows DPAPI for this user account. Nothing else on disk contains a seed.",
+  "History.StorageNote": "Stored in results.dat, encrypted for this user account (Windows DPAPI, or a key kept in the macOS Keychain). Nothing else on disk contains a seed.",
   "History.DeleteOneTitle": "Delete this result?",
   "History.DeleteOneMessage": "Its seed is deleted with it. results.dat is the only place the seed exists, so this cannot be undone.",
   "History.DeleteManyTitle": { "one": "Delete {count} result?", "other": "Delete {count} results?" },

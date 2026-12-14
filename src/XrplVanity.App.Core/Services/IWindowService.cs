@@ -16,4 +16,11 @@ public interface IWindowService
 
     /// <summary>Raised when the user presses the window's close button; the handler decides what happens.</summary>
     event Action? CloseRequested;
+
+    /// <summary>
+    /// Whether closing the window is a choice between hiding to the tray and exiting. False where
+    /// the platform has no tray for the app (macOS): there the close button always quits, and the
+    /// setting is not shown.
+    /// </summary>
+    bool HasCloseChoice => true;
 }

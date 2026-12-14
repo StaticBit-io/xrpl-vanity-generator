@@ -1,5 +1,7 @@
 using System.Globalization;
+#if WINDOWS
 using H.NotifyIcon;
+#endif
 using Microsoft.Extensions.Logging;
 using XrplVanity.App.Core.Localization;
 using XrplVanity.App.Core.Services;
@@ -17,13 +19,20 @@ public static class MauiProgram
     {
         MauiAppBuilder builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+#if WINDOWS
         builder.UseNotifyIcon();
+#endif
         builder.Services.AddMauiBlazorWebView();
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
 #endif
+#if MACCATALYST
+        string dataFolder = MacWindowService.AppDataFolder;
+#else
         string dataFolder = FileSystem.AppDataDirectory;
+#endif
+#if WINDOWS
         PinWebView2ProfileForUnpackagedBuild(dataFolder);
         builder.Services.AddSingleton<ISettingsStore>(new JsonSettingsStore(dataFolder));
         builder.Services.AddSingleton<IResultStore>(new DpapiResultStore(dataFolder));
@@ -34,6 +43,17 @@ public static class MauiProgram
         builder.Services.AddSingleton<WindowsWindowService>();
         builder.Services.AddSingleton<IWindowService>(sp => sp.GetRequiredService<WindowsWindowService>());
         builder.Services.AddSingleton<ITrayService, WindowsTrayService>();
+        builder.Services.AddSingleton<TrayCoordinator>();
+#elif MACCATALYST
+        builder.Services.AddSingleton<ISettingsStore>(new JsonSettingsStore(dataFolder));
+        builder.Services.AddSingleton<IResultStore>(new ProtectedResultStore(dataFolder, new AesGcmBlobProtector(KeychainKey.GetOrCreate)));
+        builder.Services.AddSingleton<MacNotificationService>();
+        builder.Services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<MacNotificationService>());
+        builder.Services.AddSingleton<IClipboardService, MacClipboardService>();
+        builder.Services.AddSingleton<IFileDialogService, MacFileDialogService>();
+        builder.Services.AddSingleton<MacWindowService>();
+        builder.Services.AddSingleton<IWindowService>(sp => sp.GetRequiredService<MacWindowService>());
+#endif
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
         builder.Services.AddSingleton(sp => new Localizer(
             sp.GetRequiredService<ISettingsStore>().Load().Language,
@@ -44,7 +64,6 @@ public static class MauiProgram
             sp.GetRequiredService<INotificationService>(),
             DeviceCatalog.Enumerate));
         builder.Services.AddSingleton(sp => new TutorialService(sp.GetRequiredService<SearchViewModel>(), sp.GetRequiredService<IResultStore>()));
-        builder.Services.AddSingleton<TrayCoordinator>();
 
         MauiApp app = builder.Build();
 
@@ -67,6 +86,7 @@ public static class MauiProgram
         return app;
     }
 
+#if WINDOWS
     /// <summary>
     /// WebView2 keeps its profile next to the executable unless told otherwise. The ZIP build can be
     /// unpacked anywhere, including Program Files, which a normal user cannot write to: WebView2 then
@@ -89,4 +109,5 @@ public static class MauiProgram
         string appFolder = Path.GetDirectoryName(dataFolder)!;
         Environment.SetEnvironmentVariable(variable, Path.Combine(appFolder, "WebView2"));
     }
+#endif
 }

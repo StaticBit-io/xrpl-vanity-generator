@@ -1,0 +1,210 @@
+name: macos-release
+
+# Publishes the macOS disk image of the desktop application as a GitHub release of its own, for a tag
+# app-mac-v<version> pushed by hand. It is deliberately independent of desktop-release.yml (Windows,
+# tags app-v<version>): either platform ships, fails or is withdrawn without touching the other, for
+# instance if Apple revokes the signing certificate. Like the Windows release it refuses unless the
+# tag points at a commit on main whose VanityVersion is <version>.
+#
+# Run by hand on any branch (gh workflow run macos-release.yml --ref <branch>), it builds an unsigned
+# DMG and uploads it as a run artifact, with no tag, attestation, signature or release.
+
+on:
+  push:
+    tags: ['app-mac-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The macOS disk image: a universal Mac Catalyst app (Apple silicon and Intel), signed with the
+  # project's Developer ID and notarized, so it opens on any Mac without a Gatekeeper override.
+  #
+  # The repository is public, so the signing material is fenced in three ways:
+  # - It lives in the macos-release environment, whose deployment rule admits only app-mac-v* tags. A
+  #   manual run, even of an edited workflow on a branch, cannot enter it and builds an unsigned DMG
+  #   as a run artifact; a pushed tag without the secrets fails instead of shipping that.
+  # - The app is compiled before any secret is decoded. The build runs third-party MSBuild targets
+  #   and tools from NuGet; none of them can reach the signing keychain or the notarization key.
+  # - The keychain and the key file are deleted when the job ends, whatever its outcome.
+  #
+  # Environment secrets: MACOS_CERTIFICATE_P12 (base64 of the Developer ID Application identity
+  # exported as .p12), MACOS_CERTIFICATE_PASSWORD, NOTARY_API_KEY_P8 (base64 of an App Store Connect
+  # API key). Environment variables, not secret: MACOS_CODESIGN_IDENTITY, NOTARY_KEY_ID,
+  # NOTARY_ISSUER_ID.
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 60
+    # Only a tag push asks for macos-release. A manual run uses macos-build, an environment with no
+    # secrets, instead of failing on macos-release's tag-only deployment rule.
+    environment: ${{ github.event_name == 'push' && 'macos-release' || 'macos-build' }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          # The build runs code from NuGet packages; it gets no token to push with.
+          persist-credentials: false
+
+      - name: The tag is on main and matches VanityVersion
+        id: version
+        shell: bash
+        run: |
+          declared=$(sed -n 's:.*<VanityVersion>\(.*\)</VanityVersion>.*:\1:p' Directory.Build.props)
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            echo "version=$declared" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version="${GITHUB_REF_NAME#app-mac-v}"
+          if [ "$version" != "$declared" ]; then
+            echo "::error::$GITHUB_REF_NAME does not match VanityVersion $declared in Directory.Build.props"
+            exit 1
+          fi
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at a commit that is not on main"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+
+      # The runner carries several Xcodes; take the newest. The maccatalyst workload pins the Xcode it
+      # was released with and refuses newer ones, so the build is told to skip that check.
+      - name: Select Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+      - run: dotnet workload install maui-maccatalyst
+
+      # No secret in this step's reach: see the comment above the job.
+      - name: Build the app
+        env:
+          VANITY_SKIP_XCODE_CHECK: 1
+        run: ./app/build-macos.sh build artifacts
+
+      - name: Import the signing identity
+        id: signing
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_P8: ${{ secrets.NOTARY_API_KEY_P8 }}
+          IDENTITY: ${{ vars.MACOS_CODESIGN_IDENTITY }}
+          NOTARY_KEY_ID: ${{ vars.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ vars.NOTARY_ISSUER_ID }}
+        shell: bash
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ] || [ -z "$IDENTITY" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::A release needs MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD and MACOS_CODESIGN_IDENTITY in the macos-release environment"
+              exit 1
+            fi
+            echo "::warning::No signing secrets (expected outside an app-mac-v* tag): the DMG is unsigned"
+            exit 0
+          fi
+          if [ -z "$NOTARY_P8" ] || [ -z "$NOTARY_KEY_ID" ] || [ -z "$NOTARY_ISSUER_ID" ]; then
+            echo "::error::Signing without notarization ships a DMG Gatekeeper refuses: NOTARY_API_KEY_P8, NOTARY_KEY_ID and NOTARY_ISSUER_ID are needed"
+            exit 1
+          fi
+          # A keychain of its own, with a random password, unlocked for this job only.
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          umask 077
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
+          security import "$RUNNER_TEMP/identity.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+          rm -f "$RUNNER_TEMP/identity.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          printf '%s' "$NOTARY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
+
+      # Signs the app inside out under the hardened runtime, wraps it in the DMG, signs, notarizes
+      # and staples that, and writes the SHA-256. A local run of the script produces the same image.
+      - name: Sign, package and notarize
+        id: dmg
+        shell: bash
+        env:
+          CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          NOTARY_KEY_PATH: ${{ steps.signing.outputs.identity && format('{0}/notary.p8', runner.temp) || '' }}
+          NOTARY_KEY_ID: ${{ vars.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ vars.NOTARY_ISSUER_ID }}
+        run: |
+          dmg="$(./app/build-macos.sh package artifacts | tail -1)"
+          name="$(basename "$dmg")"
+          cp "$dmg" "$dmg.sha256" .
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d' ' -f1 "$name.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the signing material
+        if: always()
+        shell: bash
+        env:
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+        run: |
+          rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/identity.p12"
+          if [ -n "$KEYCHAIN" ]; then
+            security delete-keychain "$KEYCHAIN" || true
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name != 'push'
+        with:
+          name: ${{ steps.dmg.outputs.name }}
+          path: |
+            ${{ steps.dmg.outputs.name }}
+            ${{ steps.dmg.outputs.name }}.sha256
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/attest-build-provenance@96b4a1ef7235a096b17240c259729fdd70c83d45 # v2
+        if: github.event_name == 'push'
+        with:
+          subject-path: ${{ steps.dmg.outputs.name }}
+
+      # A release of its own, never marked latest: the site's download link points at
+      # releases/latest for the Windows ZIP, and that must not turn into a DMG.
+      - name: Publish the release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NAME: ${{ steps.dmg.outputs.name }}
+          SHA256: ${{ steps.dmg.outputs.sha256 }}
+        run: |
+          cat > notes.md <<EOF
+          The desktop application for macOS 12 or newer, one app for Apple silicon and Intel, signed with a Developer ID and notarized by Apple.
+
+          1. Download \`$NAME\` and open it.
+          2. Drag **XRPL Vanity** onto **Applications**, then start it from there.
+
+          The search runs on the CPU. Results and settings live in \`~/Library/Application Support/io.staticbit.vanity\`; the key that encrypts \`results.dat\` is in your login Keychain under \`io.staticbit.vanity\`. Deleting the application leaves both in place.
+
+          **SHA-256:** \`$SHA256\`
+
+          \`\`\`
+          gh attestation verify $NAME -R $GITHUB_REPOSITORY
+          \`\`\`
+
+          The Windows build of the same version is a separate release, tagged \`app-v$VERSION\`.
+
+          More: https://xrpl-vanity.staticbit.io/desktop/
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256" -R "$GITHUB_REPOSITORY" \
+            --title "XRPL Vanity $VERSION for macOS" --notes-file notes.md --verify-tag --latest=false

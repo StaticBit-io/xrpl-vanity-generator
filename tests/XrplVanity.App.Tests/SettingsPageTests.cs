@@ -38,6 +38,20 @@ public class SettingsPageTests : BunitContext
     }
 
     [Fact]
+    public void The_Close_Setting_Is_Hidden_Where_Closing_Always_Quits()
+    {
+        SearchViewModel vm = new(new MemorySettingsStore(), new MemoryResultStore(), new FakeNotifications(), () => Array.Empty<XrplVanity.Search.DeviceCatalogEntry>());
+        Services.AddSingleton(vm);
+        Services.AddSingleton(new TutorialService(vm, new MemoryResultStore()));
+        Services.AddSingleton<INotificationService>(new FakeNotifications());
+        Services.AddSingleton<IWindowService>(new NoTrayWindowService());
+        IRenderedComponent<SettingsPage> cut = Render<SettingsPage>();
+
+        Assert.Empty(cut.FindAll("select.close-behavior"));
+        Assert.NotEmpty(cut.FindAll("input.clipboard-seconds"));
+    }
+
+    [Fact]
     public void Choosing_A_Language_Switches_And_Saves_It()
     {
         MemorySettingsStore settings = new();
@@ -281,6 +295,19 @@ public class SettingsPageTests : BunitContext
         public void HideToTray() { }
         public void Exit() { }
         public string DataFolder => "C:\\data";
+        public void OpenDataFolder() { }
+    }
+
+    private sealed class NoTrayWindowService : IWindowService
+    {
+#pragma warning disable CS0067 // Required by IWindowService; this fake never raises it.
+        public event Action? CloseRequested;
+#pragma warning restore CS0067
+        public bool HasCloseChoice => false;
+        public void ShowWindow() { }
+        public void HideToTray() { }
+        public void Exit() { }
+        public string DataFolder => "/data";
         public void OpenDataFolder() { }
     }
 }
