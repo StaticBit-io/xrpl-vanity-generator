@@ -416,7 +416,7 @@ release workflow runs the same script on a `macos-26` runner after the Windows j
 and its `.sha256` to the release.
 
 ```bash
-CODESIGN_IDENTITY="Developer ID Application: SBP Labs Inc (6HNP4L2QRV)" \
+CODESIGN_IDENTITY="Developer ID Application: <name> (<team id>)" \
 NOTARY_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 NOTARY_KEY_ID=XXXXXXXXXX NOTARY_ISSUER_ID=<issuer uuid> \
 VANITY_SKIP_XCODE_CHECK=1 ./app/build-macos.sh
 ```
@@ -444,7 +444,7 @@ unsigned DMG. The `macos-release` environment holds these; a pushed `app-v*` tag
 | --- | --- | --- |
 | `MACOS_CERTIFICATE_P12` | secret | base64 of the Developer ID Application identity (certificate and private key) exported from Keychain Access as `.p12`: `base64 -i identity.p12 \| pbcopy` |
 | `MACOS_CERTIFICATE_PASSWORD` | secret | the password set on that export |
-| `MACOS_CODESIGN_IDENTITY` | variable | `Developer ID Application: SBP Labs Inc (6HNP4L2QRV)` |
+| `MACOS_CODESIGN_IDENTITY` | variable | the identity's full name, `Developer ID Application: <name> (<team id>)`, as `security find-identity -v -p codesigning` prints it |
 | `NOTARY_API_KEY_P8` | secret | base64 of an App Store Connect API key (`.p8`, role Developer or higher) |
 | `NOTARY_KEY_ID` | variable | that key's id |
 | `NOTARY_ISSUER_ID` | variable | the issuer id shown above the keys in App Store Connect |

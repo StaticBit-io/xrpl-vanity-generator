@@ -15,7 +15,7 @@
 # artifacts/macos by default. The last line on stdout is the DMG's path; the rest goes to stderr.
 #
 # Environment (package only):
-#   CODESIGN_IDENTITY        "Developer ID Application: SBP Labs Inc (6HNP4L2QRV)". Unset: an
+#   CODESIGN_IDENTITY        "Developer ID Application: <name> (<team id>)". Unset: an
 #                            unsigned DMG, for trying the script; it cannot be notarized.
 #   NOTARY_KEY_PATH          App Store Connect API key (.p8), its key id and its issuer id. All
 #   NOTARY_KEY_ID            three set: the DMG is notarized and the ticket stapled. Unset: signed
