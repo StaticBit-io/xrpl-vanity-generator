@@ -44,17 +44,11 @@
   </PropertyGroup>
 
   <!-- Release is what ships: one universal app for Apple silicon and Intel, as a plain .app (the
-       DMG is made by app/build-macos.sh, not as an installer package). Signing is opt-in through
-       CodesignKey, so a Release build without a Developer ID still works locally. -->
+       DMG is made by app/build-macos.sh, not as an installer package). The build is unsigned on
+       purpose: app/build-macos.sh signs it afterwards, so no build step runs with the key. -->
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' And '$(Configuration)' == 'Release'">
     <RuntimeIdentifiers>maccatalyst-arm64;maccatalyst-x64</RuntimeIdentifiers>
     <CreatePackage>false</CreatePackage>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' And '$(CodesignKey)' != ''">
-    <EnableCodeSigning>true</EnableCodeSigning>
-    <UseHardenedRuntime>true</UseHardenedRuntime>
-    <CodesignEntitlements>Platforms/MacCatalyst/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 
   <!--

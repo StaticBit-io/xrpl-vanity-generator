@@ -33,7 +33,7 @@ jobs:
       DOTNET_NOLOGO: 1
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -58,7 +58,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
       - run: dotnet workload install maui-windows
@@ -79,7 +79,7 @@ jobs:
           "name=$name" >> $env:GITHUB_OUTPUT
           "sha256=$hash" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'push'
         with:
           name: ${{ steps.zip.outputs.name }}
@@ -90,7 +90,7 @@ jobs:
           # The ZIP is compressed already.
           compression-level: 0
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@96b4a1ef7235a096b17240c259729fdd70c83d45 # v2
         if: github.event_name == 'push'
         with:
           subject-path: ${{ steps.zip.outputs.name }}
@@ -128,18 +128,27 @@ jobs:
 
   # The macOS disk image: a universal Mac Catalyst app (Apple silicon and Intel), signed with the
   # Developer ID of SBP Labs Inc and notarized, so it opens on any Mac without a Gatekeeper override.
-  # It runs after the Windows job because that job creates the release this one adds to. Run by hand,
-  # it builds the same DMG and uploads it as a run artifact; without the signing secrets that DMG is
-  # unsigned, which only a push of a tag refuses.
+  # It runs after the Windows job because that job creates the release this one adds to.
   #
-  # Secrets: MACOS_CERTIFICATE_P12 (base64 of the Developer ID Application identity exported as
-  # .p12), MACOS_CERTIFICATE_PASSWORD, MACOS_CODESIGN_IDENTITY (its full name), and for notarization
-  # an App Store Connect API key: NOTARY_API_KEY_P8 (base64 of the .p8), NOTARY_KEY_ID,
+  # The repository is public, so the signing material is fenced in three ways:
+  # - It lives in the macos-release environment, whose deployment rule admits only app-v* tags. A
+  #   manual run, even of an edited workflow on a branch, cannot enter it and builds an unsigned DMG
+  #   as a run artifact; a pushed tag without the secrets fails instead of shipping that.
+  # - The app is compiled before any secret is decoded. The build runs third-party MSBuild targets
+  #   and tools from NuGet; none of them can reach the signing keychain or the notarization key.
+  # - The keychain and the key file are deleted when the job ends, whatever its outcome.
+  #
+  # Environment secrets: MACOS_CERTIFICATE_P12 (base64 of the Developer ID Application identity
+  # exported as .p12), MACOS_CERTIFICATE_PASSWORD, NOTARY_API_KEY_P8 (base64 of an App Store Connect
+  # API key). Environment variables, not secret: MACOS_CODESIGN_IDENTITY, NOTARY_KEY_ID,
   # NOTARY_ISSUER_ID.
   macos:
     needs: release
     runs-on: macos-26
     timeout-minutes: 60
+    # Only a tag push asks for macos-release. A manual run uses macos-build, an environment with no
+    # secrets, instead of failing on macos-release's tag-only deployment rule.
+    environment: ${{ github.event_name == 'push' && 'macos-release' || 'macos-build' }}
     permissions:
       contents: write
       id-token: write
@@ -148,14 +157,17 @@ jobs:
       DOTNET_NOLOGO: 1
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The build runs code from NuGet packages; it gets no token to push with.
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
 
       # The runner carries several Xcodes; take the newest. The maccatalyst workload pins the Xcode it
-      # was released with and refuses newer ones, so the script is told to skip that check.
+      # was released with and refuses newer ones, so the build is told to skip that check.
       - name: Select Xcode
         run: |
           xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
@@ -163,63 +175,81 @@ jobs:
           xcodebuild -version
       - run: dotnet workload install maui-maccatalyst
 
+      # No secret in this step's reach: see the comment above the job.
+      - name: Build the app
+        env:
+          VANITY_SKIP_XCODE_CHECK: 1
+        run: ./app/build-macos.sh build artifacts
+
       - name: Import the signing identity
         id: signing
         env:
           P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
           P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
           NOTARY_P8: ${{ secrets.NOTARY_API_KEY_P8 }}
+          IDENTITY: ${{ vars.MACOS_CODESIGN_IDENTITY }}
+          NOTARY_KEY_ID: ${{ vars.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ vars.NOTARY_ISSUER_ID }}
         shell: bash
         run: |
-          if [ -z "$P12" ] || [ -z "$IDENTITY" ]; then
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ] || [ -z "$IDENTITY" ]; then
             if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-              echo "::error::A release needs MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD and MACOS_CODESIGN_IDENTITY"
+              echo "::error::A release needs MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD and MACOS_CODESIGN_IDENTITY in the macos-release environment"
               exit 1
             fi
-            echo "::warning::No signing secrets: the DMG is unsigned"
+            echo "::warning::No signing secrets (expected outside an app-v* tag): the DMG is unsigned"
             exit 0
           fi
-          # A keychain of its own, unlocked for the job and gone with the runner.
+          if [ -z "$NOTARY_P8" ] || [ -z "$NOTARY_KEY_ID" ] || [ -z "$NOTARY_ISSUER_ID" ]; then
+            echo "::error::Signing without notarization ships a DMG Gatekeeper refuses: NOTARY_API_KEY_P8, NOTARY_KEY_ID and NOTARY_ISSUER_ID are needed"
+            exit 1
+          fi
+          # A keychain of its own, with a random password, unlocked for this job only.
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          echo "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
-          security import "$RUNNER_TEMP/identity.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/identity.p12"
+          umask 077
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
+          security import "$RUNNER_TEMP/identity.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+          rm -f "$RUNNER_TEMP/identity.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          printf '%s' "$NOTARY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
           echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
-          if [ -n "$NOTARY_P8" ]; then
-            echo "$NOTARY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
-            echo "notary_key=$RUNNER_TEMP/notary.p8" >> "$GITHUB_OUTPUT"
-          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            echo "::error::A release needs NOTARY_API_KEY_P8, NOTARY_KEY_ID and NOTARY_ISSUER_ID"
-            exit 1
-          fi
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
 
-      # app/build-macos.sh builds the universal app, refuses one without the stylesheet or an
-      # architecture, wraps it in the DMG, signs and notarizes it and writes the SHA-256. A local run
-      # of the script produces the same image.
-      - name: Build the DMG
+      # Signs the app inside out under the hardened runtime, wraps it in the DMG, signs, notarizes
+      # and staples that, and writes the SHA-256. A local run of the script produces the same image.
+      - name: Sign, package and notarize
         id: dmg
         shell: bash
         env:
           CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
-          NOTARY_KEY_PATH: ${{ steps.signing.outputs.notary_key }}
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-          VANITY_SKIP_XCODE_CHECK: 1
+          NOTARY_KEY_PATH: ${{ steps.signing.outputs.identity && format('{0}/notary.p8', runner.temp) || '' }}
+          NOTARY_KEY_ID: ${{ vars.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ vars.NOTARY_ISSUER_ID }}
         run: |
-          dmg="$(./app/build-macos.sh artifacts | tail -1)"
+          dmg="$(./app/build-macos.sh package artifacts | tail -1)"
           name="$(basename "$dmg")"
           cp "$dmg" "$dmg.sha256" .
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "sha256=$(cut -d' ' -f1 "$name.sha256")" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - name: Remove the signing material
+        if: always()
+        shell: bash
+        env:
+          KEYCHAIN: ${{ steps.signing.outputs.keychain }}
+        run: |
+          rm -f "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/identity.p12"
+          if [ -n "$KEYCHAIN" ]; then
+            security delete-keychain "$KEYCHAIN" || true
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'push'
         with:
           name: ${{ steps.dmg.outputs.name }}
@@ -229,7 +259,7 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@96b4a1ef7235a096b17240c259729fdd70c83d45 # v2
         if: github.event_name == 'push'
         with:
           subject-path: ${{ steps.dmg.outputs.name }}
@@ -244,8 +274,8 @@ jobs:
           NAME: ${{ steps.dmg.outputs.name }}
           SHA256: ${{ steps.dmg.outputs.sha256 }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256"
-          gh release view "$GITHUB_REF_NAME" --json body --jq .body > notes.md
+          gh release upload "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256" -R "$GITHUB_REPOSITORY"
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
           cat >> notes.md <<EOF
 
           ## macOS
@@ -263,4 +293,4 @@ jobs:
           gh attestation verify $NAME -R $GITHUB_REPOSITORY
           \`\`\`
           EOF
-          gh release edit "$GITHUB_REF_NAME" --title "XRPL Vanity $VERSION" --notes-file notes.md
+          gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "XRPL Vanity $VERSION" --notes-file notes.md
