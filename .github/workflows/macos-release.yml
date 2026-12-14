@@ -75,11 +75,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
 
-      # The toolchain is pinned, not "latest": with SDK 10.0.4xx the workload resolved to the Mac
-      # Catalyst SDK 26.0, whose actool could not find the macOS SDK of Xcode 26.6. SDK 10.0.203 with
-      # workload set 10.0.204.1 (Mac Catalyst 26.4) and Xcode 26.6 is the combination that builds,
-      # signs and notarizes. The global.json exists only on the runner and decides which installed SDK
-      # dotnet uses.
+      # The toolchain is pinned, not "latest", so a release builds with what was tested: SDK 10.0.203
+      # with workload set 10.0.204.1 (Mac Catalyst 26.4) and Xcode 26.6, the combination that builds,
+      # signs and notarizes the DMG. "Latest" resolved SDK 10.0.405 with the older Mac Catalyst 26.0.
+      # The global.json exists only on the runner and decides which installed SDK dotnet uses.
       - name: Pin the .NET SDK
         run: echo '{"sdk":{"version":"10.0.203","rollForward":"disable"}}' > global.json
 
@@ -90,20 +89,13 @@ jobs:
       # The maccatalyst workload pins the Xcode it was released with (26.4) and refuses newer ones, so
       # the build is told to skip that check. Xcode 26.6 is the one the pinned toolchain is known to
       # build with; a runner without it fails here rather than later with a less obvious error.
-      # Xcode_26.6.0.app is a link to Xcode_26.6.app; the real path is selected.
+      # On the runner Xcode_26.6.0.app is a link to Xcode_26.6.app. Selected through the link, actool
+      # cannot locate SDKs/MacOSX.sdk and the build fails, so the real path is selected.
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
           sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
-          # The Mac Catalyst build asks actool for SDKs/MacOSX.sdk. Xcode ships that folder with
-          # versioned links to it; the runner image keeps only the versioned name, so the plain one
-          # is restored as a link to the SDK xcrun reports.
-          sdks="$(xcode-select -p)/Platforms/MacOSX.platform/Developer/SDKs"
-          ls -la "$sdks"
-          if [ ! -e "$sdks/MacOSX.sdk" ]; then
-            sudo ln -s "$(basename "$(xcrun --sdk macosx --show-sdk-path)")" "$sdks/MacOSX.sdk"
-          fi
           xcodebuild -version -sdk macosx Path
       - run: dotnet workload install maui-maccatalyst --version 10.0.204.1
       - run: dotnet --version && dotnet workload list
