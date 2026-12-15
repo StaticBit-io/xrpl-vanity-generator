@@ -9,7 +9,7 @@
     build time, and that target is the only thing that sets the package version.
   -->
   <PropertyGroup>
-    <VanityVersion>1.1.0</VanityVersion>
+    <VanityVersion>1.2.0</VanityVersion>
     <Version>$(VanityVersion)</Version>
   </PropertyGroup>
 
