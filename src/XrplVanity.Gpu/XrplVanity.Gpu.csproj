@@ -23,6 +23,8 @@
     <EmbeddedResource Include="..\..\gpu\kernels\opencl_shim.h" LogicalName="opencl_shim.h" />
     <EmbeddedResource Include="..\..\gpu\kernels\xrpl_vanity_body.h" LogicalName="xrpl_vanity_body.h" />
     <EmbeddedResource Include="..\..\gpu\kernels\cuda_shim.h" LogicalName="cuda_shim.h" />
+    <EmbeddedResource Include="..\..\gpu\kernels\metal_shim.h" LogicalName="metal_shim.h" />
+    <EmbeddedResource Include="..\..\gpu\kernels\metal_field.h" LogicalName="metal_field.h" />
   </ItemGroup>
 
 </Project>

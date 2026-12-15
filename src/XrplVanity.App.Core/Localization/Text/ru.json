@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "замерить скорость",
   "Devices.Measuring": "замеряем…",
   "Devices.RefreshDevices": "Обновить список устройств",
-  "Devices.NoGpuFound": "Драйвер CUDA или платформа OpenCL не найдены, поиск идёт на процессоре.",
+  "Devices.NoGpuFound": "Драйвер CUDA, платформа OpenCL или устройство Metal не найдены, поиск идёт на процессоре.",
   "Devices.CpuTag": "[ЦП]",
   "Devices.Threads": { "one": "{count} поток", "few": "{count} потока", "many": "{count} потоков", "other": "{count} потока" },
   "Devices.DutyTitle": "Нагрузка на видеокарту",

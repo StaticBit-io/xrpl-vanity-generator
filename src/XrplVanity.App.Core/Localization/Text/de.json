@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "Geschwindigkeit messen",
   "Devices.Measuring": "misst…",
   "Devices.RefreshDevices": "Geräte neu suchen",
-  "Devices.NoGpuFound": "Kein CUDA-Treiber und keine OpenCL-Plattform gefunden, die Suche läuft auf dem Prozessor.",
+  "Devices.NoGpuFound": "Kein CUDA-Treiber, keine OpenCL-Plattform und kein Metal-Gerät gefunden, die Suche läuft auf dem Prozessor.",
   "Devices.CpuTag": "[Prozessor]",
   "Devices.Threads": { "one": "{count} Thread", "other": "{count} Threads" },
   "Devices.DutyTitle": "GPU-Auslastung",

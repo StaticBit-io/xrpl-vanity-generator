@@ -82,6 +82,7 @@ internal static class GpuTestHelper
     {
         yield return new object[] { "cuda" };
         yield return new object[] { "opencl" };
+        yield return new object[] { "metal" };
     }
 
     /// <summary>Opens device 0 of the backend, or skips the calling test when it is unavailable / pre-Turing.</summary>

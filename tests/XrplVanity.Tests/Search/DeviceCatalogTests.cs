@@ -53,6 +53,6 @@ public class DeviceCatalogTests
     public void The_Real_Catalog_Does_Not_Throw()
     {
         IReadOnlyList<DeviceCatalogEntry> entries = DeviceCatalog.Enumerate();
-        Assert.All(entries, e => Assert.Matches("^(cuda|opencl):[0-9]+$", e.Id));
+        Assert.All(entries, e => Assert.Matches("^(cuda|opencl|metal):[0-9]+$", e.Id));
     }
 }

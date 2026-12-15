@@ -40,7 +40,7 @@ public class DevicePickerTests : BunitContext
     {
         SearchViewModel vm = new(new MemorySettingsStore(), new MemoryResultStore(), new FakeNotifications(), () => Array.Empty<DeviceCatalogEntry>());
         IRenderedComponent<DevicePicker> cut = Render<DevicePicker>(p => p.Add(x => x.Vm, vm));
-        Assert.Contains("No CUDA driver or OpenCL platform found", cut.Find(".banner-yellow").TextContent);
+        Assert.Contains("No CUDA driver, OpenCL platform or Metal device found", cut.Find(".banner-yellow").TextContent);
     }
 
     [Fact]

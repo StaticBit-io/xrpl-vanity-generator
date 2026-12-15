@@ -266,6 +266,29 @@ fact that the point arithmetic never touches the representation and so would nee
 the one behavioural break to plan for — ref10's `frombytes` masks bit 255 instead of folding it,
 so `2^255` would load as `0` rather than `19`.
 
+## Apple M3, Metal (2026-12-14)
+
+Apple M3 (8 CPU cores, 10-core GPU, 24 GB unified memory), macOS 27, .NET 10 arm64,
+Release build. Both runs search `--contains zzzz --case-sensitive` until the count is
+reached; the GPU line counts only matches the CPU reproduced.
+
+```bash
+dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --contains zzzz --case-sensitive --count 6 --out cpu.tsv
+dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --gpu --contains zzzz --case-sensitive --count 60 --out gpu.tsv
+```
+
+| Path | Candidates/s |
+|---|---:|
+| CPU, 8 threads | 89,765 |
+| Metal, Apple M3 GPU | 1,086,470 (consistency errors: 0) |
+
+The rate varies by about a fifth with the machine's thermal state: the same kernel
+measured 1.38M/s cold and 1.05–1.15M/s warm in a standalone Metal harness. Larger
+sub-launches (2^18 instead of 2^16 candidates) add about 7%, which was not worth a
+Metal-only launch size. Kept out of line, the body's own 64-bit `fe_mul`/`fe_sqr` reach
+about 0.44M/s; inlined they are miscompiled, which is why Metal takes the 32-bit
+versions in `gpu/kernels/metal_field.h`.
+
 ## Multiple devices
 
 `--gpu-devices` runs one engine per device; `--count` is shared and exact. These figures
