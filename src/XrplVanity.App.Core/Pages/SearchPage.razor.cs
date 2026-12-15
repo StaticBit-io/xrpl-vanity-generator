@@ -10,11 +10,25 @@ public partial class SearchPage
     private IReadOnlyList<ViewModels.SessionResult>? _qrRows;
     private bool _qrOpenedInSandbox;
     private volatile bool _tutorialDisposed;
+    private IDisposable? _toggleSearch;
+
+    /// <summary>The shell's command router; null when the page is rendered without the shell.</summary>
+    [Microsoft.AspNetCore.Components.CascadingParameter] public Services.AppCommands? Commands { get; set; }
+
+    /// <summary>The page behind a dialog is inert, and so are its shortcuts.</summary>
+    private bool DialogOpen => _clearPending || _qrRows is not null;
+
+    private string? StartTooltip => Commands?.Tooltip(T[SearchText.Start], Services.AppCommand.ToggleSearch);
+
+    private string? StopTooltip => Commands?.Tooltip(T[SearchText.Stop], Services.AppCommand.ToggleSearch);
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         Tutorial.Changed += OnTutorialChanged;
+
+        // The shell runs Start/Stop; this page switches it off while it shows a dialog.
+        _toggleSearch = Commands?.Block(Services.AppCommand.ToggleSearch, () => DialogOpen);
     }
 
     // Tutorial.Changed is raised on worker threads, like the view model's, so the work is marshalled.
@@ -85,6 +99,7 @@ public partial class SearchPage
     public override void Dispose()
     {
         _tutorialDisposed = true;
+        _toggleSearch?.Dispose();
         Tutorial.Changed -= OnTutorialChanged;
         if (_clearPending)
         {

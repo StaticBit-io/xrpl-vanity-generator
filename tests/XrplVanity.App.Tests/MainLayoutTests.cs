@@ -16,10 +16,13 @@ namespace XrplVanity.App.Tests;
 public class MainLayoutTests : BunitContext
 {
     private readonly Localizer _localizer = new(null, CultureInfo.InvariantCulture);
+    private readonly AppCommands _commands = new(ShortcutStyle.Windows);
 
     public MainLayoutTests()
     {
         Services.AddSingleton(_localizer);
+        Services.AddSingleton(_commands);
+        Services.AddSingleton(WindowChrome.Plain);
         // The tutorial bubble loads its script module once the offer appears.
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -184,5 +187,80 @@ public class MainLayoutTests : BunitContext
         await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);   // the offer check runs off the UI thread
 
         Assert.Empty(cut.FindAll(".tutorial-bubble"));
+    }
+
+    [Fact]
+    public void The_Settings_Shortcut_Opens_The_Settings_Page()
+    {
+        Register();
+        Render<MainLayout>();
+        NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
+
+        Assert.True(_commands.Execute(AppCommand.OpenSettings));
+
+        Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_Page_Key_Listener_Runs_Commands_By_Name()
+    {
+        Register();
+        IRenderedComponent<MainLayout> cut = Render<MainLayout>();
+        NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
+
+        cut.Instance.Run("OpenSettings");
+        cut.Instance.Run("NoSuchCommand");
+
+        Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Start_Stop_Follows_The_Button_And_Stops_With_The_Layout()
+    {
+        (SearchViewModel vm, FakeWindowService _) = Register();
+        IRenderedComponent<MainLayout> cut = Render<MainLayout>();
+
+        // No pattern yet: Start is greyed out, and so is its shortcut.
+        Assert.False(vm.CanStart);
+        Assert.False(_commands.CanExecute(AppCommand.ToggleSearch));
+
+        cut.Instance.Dispose();
+        Assert.False(_commands.Execute(AppCommand.OpenSettings));
+    }
+
+    [Fact]
+    public void The_Shell_Carries_The_Window_Chrome_Classes()
+    {
+        Services.AddSingleton(new WindowChrome(TitleBarOverlay: true, Mica: true));
+        Register();
+        IRenderedComponent<MainLayout> cut = Render<MainLayout>();
+
+        string classes = cut.Find(".shell").GetAttribute("class")!;
+        Assert.Contains("chrome-overlay", classes, StringComparison.Ordinal);
+        Assert.Contains("chrome-mica", classes, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_Plain_Window_Adds_No_Chrome_Classes()
+    {
+        Assert.Equal(string.Empty, WindowChrome.Plain.ShellClasses);
+        Assert.Equal("chrome-overlay", new WindowChrome(TitleBarOverlay: true).ShellClasses);
+    }
+
+    [Fact]
+    public void The_Tutorial_Turns_Off_The_Start_And_Settings_Shortcuts_With_Their_Controls()
+    {
+        (SearchViewModel vm, FakeWindowService _) = Register();
+        vm.AddPattern("ab", XrplVanity.Core.MatchPosition.Starts, false);
+        Render<MainLayout>();
+        Assert.True(_commands.CanExecute(AppCommand.ToggleSearch));
+        Assert.True(_commands.CanExecute(AppCommand.OpenSettings));
+
+        // The offer card makes every region inert, the Start button and the rail among them.
+        Services.GetRequiredService<TutorialService>().ShowOffer();
+
+        Assert.False(_commands.CanExecute(AppCommand.ToggleSearch));
+        Assert.False(_commands.Execute(AppCommand.OpenSettings));
+        Assert.Equal(SearchState.Idle, vm.State);
     }
 }

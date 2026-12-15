@@ -210,7 +210,7 @@
   "Settings.TutorialDesc": "Короткий проход по одному настоящему поиску",
   "Settings.StartTutorial": "Начать обучение",
   "Settings.AboutTitle": "О программе",
-  "Settings.AboutDescription": "XRPL Vanity {version} · движки поиска CUDA и OpenCL · шрифты Inter и Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · движки поиска CUDA и OpenCL · шрифт Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "Проект на GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit на GitHub",
   "Tutorial.OfferTitle": "Пройти короткое обучение?",
@@ -258,5 +258,6 @@
   "Tray.Show": "Показать",
   "Tray.Duty": "Нагрузка",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Остановить поиск"
+  "Tray.StopSearch": "Остановить поиск",
+  "Menu.StartSearch": "Начать поиск"
 }

@@ -7,7 +7,7 @@
   <div class="head">
     <div class="card-title">@T[ResultsText.Title] <span class="count">@Items.Count</span></div>
     @* Greyed out while a selection exists: the bar below is then the place to export from, so this button never changes meaning mid-click. *@
-    <button class="btn-secondary-dark export t" disabled="@(SecretsLocked || Items.Count == 0 || (Selectable && _selected.Count > 0))" @onclick="() => Export(_items)">@T[ResultsText.ExportTsv]</button>
+    <button class="btn-secondary-dark export t" disabled="@(SecretsLocked || Items.Count == 0 || (Selectable && _selected.Count > 0))" title="@Commands?.Tooltip(T[ResultsText.ExportTsv], AppCommand.ExportResults)" @onclick="() => Export(_items)">@T[ResultsText.ExportTsv]</button>
   </div>
   @if (_exportError is not null) { <div class="export-error">@T.Render(_exportError)</div> }
   @* The host owns its filter row, so the "all shown" checkbox lives with the list it selects.
@@ -24,7 +24,7 @@
       <div class="sel-bar @(_selected.Count == 0 ? "idle" : "")" aria-hidden="@(_selected.Count == 0)">
         <b>@T.Render(UiText.Of(ResultsText.SelectedCount, ("count", _selected.Count)))</b>
         <span class="acts">
-          <button class="btn-secondary-dark export-selected t" disabled="@SecretsLocked" @onclick="() => Export(SelectedItems())">@T[ResultsText.ExportSelected]</button>
+          <button class="btn-secondary-dark export-selected t" disabled="@SecretsLocked" title="@Commands?.Tooltip(T[ResultsText.ExportSelected], AppCommand.ExportResults)" @onclick="() => Export(SelectedItems())">@T[ResultsText.ExportSelected]</button>
           @if (OnShowQr.HasDelegate)
           {
             <button class="btn-secondary-dark show-qr-selected t" @onclick="() => OnShowQr.InvokeAsync(SelectedItems())">@T[ResultsText.ShowQr]</button>

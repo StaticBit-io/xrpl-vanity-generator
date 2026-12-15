@@ -237,6 +237,25 @@ public sealed class SearchViewModel : IDisposable
 
     public bool CanStart => State == SearchState.Idle && !IsCalibrating && StartBlockedReason is null;
 
+    /// <summary>
+    /// Whether the Start/Stop button that is showing now is enabled: Start while idle and startable,
+    /// Stop while a run is starting or searching. The keyboard shortcut and the menu item follow it.
+    /// </summary>
+    public bool CanToggle => State == SearchState.Idle ? CanStart : State != SearchState.Stopping;
+
+    /// <summary>Presses whichever of Start and Stop is showing.</summary>
+    public void Toggle()
+    {
+        if (State == SearchState.Idle)
+        {
+            if (CanStart) Start();
+        }
+        else
+        {
+            Stop();
+        }
+    }
+
     /// <summary>How long <see cref="MeasureSpeed"/> lets a target run once it has reported its first candidate; shortened by tests.</summary>
     internal TimeSpan CalibrationDuration { get; set; } = TimeSpan.FromSeconds(3);
 
