@@ -912,6 +912,67 @@ public class SearchViewModelTests
         Assert.NotNull(vm.EstimatedTime);   // now computed from the freshly measured hint
     }
 
+    private static TargetProgress Target(string id, TargetState state, long candidates) =>
+        new(id, id, state, candidates, candidates > 0 ? 1000 : 0, state == TargetState.Failed ? "boom" : null);
+
+    [Fact]
+    public void The_Measuring_Window_Waits_For_A_Device_Still_Preparing_Its_Kernel()
+    {
+        // The CPU is searching; the GPU is still opening (compiling its kernel) and has no candidate.
+        Assert.False(SearchViewModel.CalibrationWindowCanStart(new[]
+        {
+            Target("cpu", TargetState.Running, 50_000),
+            Target("metal:0", TargetState.Opening, 0),
+        }));
+        Assert.False(SearchViewModel.CalibrationWindowCanStart(new[]
+        {
+            Target("cpu", TargetState.Running, 50_000),
+            Target("metal:0", TargetState.Running, 0),
+        }));
+
+        // Once the GPU's first launch lands, the window starts for both.
+        Assert.True(SearchViewModel.CalibrationWindowCanStart(new[]
+        {
+            Target("cpu", TargetState.Running, 50_000),
+            Target("metal:0", TargetState.Running, 1 << 20),
+        }));
+    }
+
+    [Fact]
+    public void The_Measuring_Window_Does_Not_Wait_For_A_Device_That_Failed_And_Needs_One_Candidate()
+    {
+        Assert.True(SearchViewModel.CalibrationWindowCanStart(new[]
+        {
+            Target("cpu", TargetState.Running, 50_000),
+            Target("opencl:99", TargetState.Failed, 0),
+        }));
+        Assert.False(SearchViewModel.CalibrationWindowCanStart(new[]
+        {
+            Target("cpu", TargetState.Opening, 0),
+            Target("opencl:99", TargetState.Failed, 0),
+        }));
+        Assert.False(SearchViewModel.CalibrationWindowCanStart(Array.Empty<TargetProgress>()));
+    }
+
+    [Fact]
+    public void MeasureSpeed_Still_Measures_The_Cpu_Beside_A_Device_That_Cannot_Open()
+    {
+        // An OpenCL device that exists on no machine: it fails, and must not hold the CPU's window open.
+        DeviceCatalogEntry ghost = new(new DeviceSelector("opencl", 99), "Ghost", "none", false);
+        (SearchViewModel vm, _, _, MemorySettingsStore settings) = Create(ghost);
+        vm.CalibrationDuration = TimeSpan.FromMilliseconds(300);
+        vm.SetTargetSelected("opencl:99", true);
+        Stopwatch elapsed = Stopwatch.StartNew();
+
+        vm.MeasureSpeed();
+
+        WaitUntil(() => settings.Current.RateHints.ContainsKey("cpu"), "rate hint stored");
+        Assert.False(settings.Current.RateHints.ContainsKey("opencl:99"));
+        Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(30), $"the measurement took {elapsed.Elapsed}, as if it waited for the hard cap");
+        WaitUntil(() => !vm.IsCalibrating, "the measurement to end");
+        Assert.Null(vm.CalibrationFailure);   // one target failing is not a failed measurement
+    }
+
     [Fact]
     public void Start_During_A_Calibration_Does_Nothing()
     {
