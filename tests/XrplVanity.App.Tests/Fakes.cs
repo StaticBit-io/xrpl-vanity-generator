@@ -152,3 +152,32 @@ public sealed class FakeWindowService : IWindowService
     public void OpenDataFolder() { }
     public void RaiseCloseRequested() => CloseRequested?.Invoke();
 }
+
+public sealed class FakeKeepAwake : IKeepAwakeService
+{
+    private readonly object _gate = new();
+
+    public bool IsAvailable { get; set; } = true;
+
+    /// <summary>Every call, in order.</summary>
+    public List<bool> Calls { get; } = new();
+
+    public bool Active
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return Calls.Count > 0 && Calls[^1];
+            }
+        }
+    }
+
+    public void SetActive(bool active)
+    {
+        lock (_gate)
+        {
+            Calls.Add(active);
+        }
+    }
+}

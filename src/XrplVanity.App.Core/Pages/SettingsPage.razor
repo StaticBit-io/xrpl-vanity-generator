@@ -2,6 +2,7 @@
 @inherits ViewModelPage
 @inject INotificationService Notifications
 @inject IWindowService Window
+@inject IKeepAwakeService KeepAwake
 @inject TutorialService Tutorial
 @inject Localizer Localizer
 
@@ -47,6 +48,15 @@
           <input class="notifications" type="checkbox" checked="@Vm.Settings.NotificationsEnabled" disabled="@(!Notifications.IsAvailable)" @onchange="OnNotificationsChanged" />
         </div>
       </TutorialRegion>
+      @if (KeepAwake.IsAvailable)
+      {
+        <TutorialRegion Name="@TutorialRegions.SettingsOther">
+          <div class="srow">
+            <div>@T[SettingsText.KeepAwakeLabel]<div class="desc">@T[SettingsText.KeepAwakeDesc]</div></div>
+            <input class="keep-awake" type="checkbox" checked="@Vm.Settings.KeepAwakeWhileSearching" @onchange="OnKeepAwakeChanged" />
+          </div>
+        </TutorialRegion>
+      }
       <TutorialRegion Name="@TutorialRegions.SettingsOther">
         <div class="srow">
           <div>@T[SettingsText.GpuDutyLabel]<div class="desc">@T[SettingsText.GpuDutyDesc]</div></div>

@@ -23,6 +23,8 @@ public sealed record AppSettings
     public int WindowHeight { get; init; } = 720;
     public CloseBehavior CloseBehavior { get; init; } = CloseBehavior.Ask;
     public bool NotificationsEnabled { get; init; } = true;
+    /// <summary>Keep the computer from sleeping on its own while a search runs; on by default.</summary>
+    public bool KeepAwakeWhileSearching { get; init; } = true;
     public int ClipboardClearSeconds { get; init; } = 30;
     public int SeedRevealSeconds { get; init; } = 15;
 
@@ -39,6 +41,7 @@ public sealed record AppSettings
         && CpuThreads == other.CpuThreads && DutyPercent == other.DutyPercent && Count == other.Count
         && WindowWidth == other.WindowWidth && WindowHeight == other.WindowHeight
         && CloseBehavior == other.CloseBehavior && NotificationsEnabled == other.NotificationsEnabled
+        && KeepAwakeWhileSearching == other.KeepAwakeWhileSearching
         && ClipboardClearSeconds == other.ClipboardClearSeconds && SeedRevealSeconds == other.SeedRevealSeconds
         && TutorialOffered == other.TutorialOffered && string.Equals(Language, other.Language, StringComparison.Ordinal)
         && RateHints.Count == other.RateHints.Count && RateHints.All(kv => other.RateHints.TryGetValue(kv.Key, out double v) && v == kv.Value);

@@ -44,6 +44,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IWindowService>(sp => sp.GetRequiredService<WindowsWindowService>());
         builder.Services.AddSingleton<ITrayService, WindowsTrayService>();
         builder.Services.AddSingleton<TrayCoordinator>();
+        builder.Services.AddSingleton<IKeepAwakeService, WindowsKeepAwakeService>();
 #elif MACCATALYST
         builder.Services.AddSingleton<ISettingsStore>(new JsonSettingsStore(dataFolder));
         builder.Services.AddSingleton<IResultStore>(new ProtectedResultStore(dataFolder, new AesGcmBlobProtector(KeychainKey.GetOrCreate)));
@@ -53,6 +54,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IFileDialogService, MacFileDialogService>();
         builder.Services.AddSingleton<MacWindowService>();
         builder.Services.AddSingleton<IWindowService>(sp => sp.GetRequiredService<MacWindowService>());
+        builder.Services.AddSingleton<IKeepAwakeService, MacKeepAwakeService>();
 #endif
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
         builder.Services.AddSingleton(sp => new Localizer(
@@ -63,6 +65,9 @@ public static class MauiProgram
             sp.GetRequiredService<IResultStore>(),
             sp.GetRequiredService<INotificationService>(),
             DeviceCatalog.Enumerate));
+        builder.Services.AddSingleton(sp => new KeepAwakeCoordinator(
+            sp.GetRequiredService<SearchViewModel>(),
+            sp.GetRequiredService<IKeepAwakeService>()));
         builder.Services.AddSingleton(sp => new TutorialService(sp.GetRequiredService<SearchViewModel>(), sp.GetRequiredService<IResultStore>()));
 
         MauiApp app = builder.Build();
@@ -76,6 +81,8 @@ public static class MauiProgram
             try
             {
                 app.Services.GetRequiredService<SearchViewModel>();
+                // Lives as long as the app; holds the computer awake while a search runs.
+                app.Services.GetRequiredService<KeepAwakeCoordinator>().Start();
             }
             catch (Exception)
             {

@@ -76,6 +76,9 @@ public partial class SettingsPage
     private void OnNotificationsChanged(ChangeEventArgs e) =>
         Vm.SaveSettings(s => s with { NotificationsEnabled = (bool)e.Value! });
 
+    private void OnKeepAwakeChanged(ChangeEventArgs e) =>
+        Vm.SaveSettings(s => s with { KeepAwakeWhileSearching = (bool)e.Value! });
+
     private void OnDefaultDutyChanged(ChangeEventArgs e)
     {
         if (int.TryParse((string?)e.Value, out int value))

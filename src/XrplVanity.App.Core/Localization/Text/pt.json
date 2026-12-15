@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Notificações",
   "Settings.NotificationsDesc": "Aviso a cada resultado e quando uma busca termina",
   "Settings.NotificationsDescUnavailable": "Aviso a cada resultado e quando uma busca termina · indisponível neste sistema",
+  "Settings.KeepAwakeLabel": "Manter o computador ativo",
+  "Settings.KeepAwakeDesc": "Enquanto uma busca é executada, o computador não entra em repouso sozinho. Fechar a tampa de um notebook ainda o coloca em repouso.",
   "Settings.GpuDutyLabel": "Carga da GPU (vale na hora)",
   "Settings.GpuDutyDesc": "O mesmo valor do controle deslizante da página de busca e do menu da bandeja",
   "Settings.StopAfterLabel": "Parar após N resultados",

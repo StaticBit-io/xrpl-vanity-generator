@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Notificaciones",
   "Settings.NotificationsDesc": "Aviso en cada coincidencia y al terminar una búsqueda",
   "Settings.NotificationsDescUnavailable": "Aviso en cada coincidencia y al terminar una búsqueda · no disponible en este sistema",
+  "Settings.KeepAwakeLabel": "Mantener el equipo activo",
+  "Settings.KeepAwakeDesc": "Mientras se ejecuta una búsqueda, el equipo no entra en reposo por sí solo. Cerrar la tapa de un portátil sigue suspendiéndolo.",
   "Settings.GpuDutyLabel": "Carga de la GPU (se aplica al momento)",
   "Settings.GpuDutyDesc": "El mismo valor del control deslizante de la página de búsqueda y del menú de la bandeja",
   "Settings.StopAfterLabel": "Detener tras N coincidencias",
