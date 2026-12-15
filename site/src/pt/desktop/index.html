@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="pt">
 <head>
-<title>Gerador de endereços personalizados para Windows | XRPL Vanity</title>
-<meta name="description" content="Como encontrar um endereço personalizado do XRP Ledger com o aplicativo XRPL Vanity para Windows: busca, resultados, seeds e exportação por QR.">
+<title>Gerador de endereços personalizados para Windows e macOS | XRPL Vanity</title>
+<meta name="description" content="Como encontrar um endereço personalizado do XRP Ledger com o aplicativo XRPL Vanity para Windows e macOS: busca, resultados, seeds e exportação por QR.">
 <!--@chrome:head-->
 </head>
 <body>
@@ -12,6 +12,7 @@
 <p class="lead">Busque um endereço personalizado, guarde os resultados criptografados e leve uma carteira para o celular.</p>
 
 <h2 id="get-it">Como obter</h2>
+<h3 id="get-it-windows">Windows</h3>
 <p>Baixe o ZIP da <a href="https://github.com/StaticBit-io/xrpl-vanity-generator/releases/latest">versão mais recente</a>, descompacte em qualquer pasta e execute <code>XRPL Vanity.exe</code>. Nada é instalado. A página da versão mostra o SHA-256 do arquivo, para você conferir sua cópia antes de executá-la. Também é possível <a href="https://github.com/StaticBit-io/xrpl-vanity-generator/blob/main/docs/desktop-app.md#portable-zip">compilar a partir do código</a>.</p>
 <p>O arquivo ainda não é assinado, então o Windows pode interromper a primeira execução com <em>O Windows protegeu o computador</em>. Clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>. Cada nova versão pode perguntar de novo.</p>
 <p>A versão em ZIP não se atualiza sozinha: cada versão nova é um ZIP novo na página de versões. O aplicativo também está a caminho da Microsoft Store.</p>
@@ -20,6 +21,13 @@
 <li>Windows 10 versão 1809 (build 17763) ou mais recente, x64.</li>
 <li>O runtime Microsoft Edge WebView2. O Windows 11 e as atualizações recentes do Windows 10 já o incluem.</li>
 <li>Para buscar na placa de vídeo, um driver da NVIDIA (CUDA, placas Turing de 2018 ou mais recentes) ou qualquer plataforma OpenCL instalada. Sem nenhum dos dois, o aplicativo busca no processador e avisa.</li>
+</ul>
+<h3 id="get-it-macos">macOS</h3>
+<p>Baixe o DMG da <a href="https://github.com/StaticBit-io/xrpl-vanity-generator/releases?q=macOS&amp;expanded=true">versão para macOS</a> mais recente, abra-o e arraste <strong>XRPL Vanity</strong> para <strong>Aplicativos</strong>. A imagem é assinada e notarizada pela Apple, então abre sem aviso. A página da versão mostra o SHA-256 dela.</p>
+<p>Resultados e configurações ficam em <code>~/Library/Application Support/io.staticbit.vanity</code>. O arquivo de resultados é criptografado com uma chave guardada nas suas chaves de início de sessão. No Mac não há bandeja: fechar a janela encerra o aplicativo. Para removê-lo, arraste-o para o Lixo e apague essa pasta.</p>
+<ul>
+<li>macOS 12 Monterey ou mais recente, em Apple silicon ou Intel.</li>
+<li>A busca na placa de vídeo usa Metal. Ela é conferida com o processador sempre que a GPU é aberta e foi verificada em Apple silicon. Sem uma GPU que passe na conferência, o aplicativo busca no processador.</li>
 </ul>
 
 <h2 id="tutorial">Tutorial</h2>

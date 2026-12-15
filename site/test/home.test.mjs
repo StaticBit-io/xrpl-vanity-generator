@@ -105,10 +105,9 @@ test('the four answers appear in their order', () => {
 
 test('the limits are stated plainly', () => {
   const text = textOf(html);
-  for (const phrase of ['Ed25519', 'secp256k1', 'Windows 10 version 1809', 'WebView2', '.NET 10 SDK', 'i5-11400F', 'RTX 5070 Ti']) {
+  for (const phrase of ['Ed25519', 'secp256k1', 'Windows 10 version 1809', 'WebView2', 'macOS 12', '.NET 10 SDK', 'i5-11400F', 'RTX 5070 Ti']) {
     assert.ok(text.includes(phrase), phrase);
   }
-  assert.doesNotMatch(text, /macOS/);
 });
 
 test('the OpenCL row states only what was verified', () => {
@@ -154,7 +153,7 @@ const safeSection = /<section id="safe"[\s\S]*?<\/section>/.exec(html)[0];
 
 test('encryption is claimed for the desktop app only, and the CLI is named for what it does', () => {
   assert.doesNotMatch(safeSection, /Encrypted for your Windows account/);
-  assert.match(safeSection, /<dt>[^<]*desktop app[^<]*<\/dt><dd>[^<]*encrypted for your Windows account/i);
+  assert.match(safeSection, /<dt>[^<]*desktop app[^<]*<\/dt><dd>[^<]*encrypted for your account/i);
   assert.match(textOf(safeSection), /CLI prints seeds in plain text/);
 });
 
