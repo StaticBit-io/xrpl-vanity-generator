@@ -89,7 +89,7 @@ public static class SearchRunner
     /// Resolves the device a GPU run should use: an explicit <c>--backend</c> (optionally with
     /// <c>--device</c>), a bare <c>--device</c> indexing the flat list printed by
     /// <c>--list-devices</c>, or (neither given) the first usable device in backend preference
-    /// order (CUDA, then OpenCL).
+    /// order (CUDA, then OpenCL, then Metal).
     /// </summary>
     public static bool ResolveDevice(CliOptions options, out IGpuDevice? device, out string reason)
     {
@@ -123,7 +123,7 @@ public static class SearchRunner
 
     /// <summary>
     /// Parses a <c>--gpu-devices</c> spec: <c>all</c> (every device on every backend), a bare
-    /// backend name (<c>cuda</c> or <c>opencl</c>, case-insensitive — every device on that
+    /// backend name (<c>cuda</c>, <c>opencl</c> or <c>metal</c>, case-insensitive — every device on that
     /// backend), or a comma-separated list of <c>backend:index</c> pairs and/or flat indices
     /// from <c>--list-devices</c>.
     /// </summary>
@@ -133,7 +133,7 @@ public static class SearchRunner
         string trimmed = spec.Trim();
         if (trimmed.Length == 0)
         {
-            reason = "--gpu-devices needs a value: all, cuda, opencl, or a comma-separated list of backend:index or indices";
+            reason = "--gpu-devices needs a value: all, cuda, opencl, metal, or a comma-separated list of backend:index or indices";
             return false;
         }
 
@@ -147,14 +147,15 @@ public static class SearchRunner
                 }
             }
 
-            reason = selectors.Count == 0 ? "no matching device (no CUDA driver and no OpenCL platform)" : string.Empty;
+            reason = selectors.Count == 0 ? "no matching device (no CUDA driver, no OpenCL platform and no Metal device)" : string.Empty;
             return selectors.Count > 0;
         }
 
         // A bare token equal to a known backend name is handled here, before the backend:index /
         // flat-index parser below: a known name whose backend is absent from `backends`, or that
         // enumerates no devices, is a "no matching device" condition, not "unknown token".
-        if (trimmed.Equals("cuda", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("opencl", StringComparison.OrdinalIgnoreCase))
+        if (trimmed.Equals("cuda", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("opencl", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("metal", StringComparison.OrdinalIgnoreCase))
         {
             IGpuBackend? named = FindBackend(backends, trimmed);
             if (named is null || named.EnumerateDevices().Count == 0)
@@ -249,7 +250,7 @@ public static class SearchRunner
             if (backend is null)
             {
                 selector = null;
-                reason = $"unknown backend '{options.Backend}' (known: cuda, opencl)";
+                reason = $"unknown backend '{options.Backend}' (known: cuda, opencl, metal)";
                 return false;
             }
 
@@ -564,7 +565,7 @@ public static class Program
 
         if (!any)
         {
-            stderr.WriteLine("no GPU devices found (no CUDA driver and no OpenCL platform).");
+            stderr.WriteLine("no GPU devices found (no CUDA driver, no OpenCL platform and no Metal device).");
             return 2;
         }
 

@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "测量速度",
   "Devices.Measuring": "正在测量…",
   "Devices.RefreshDevices": "重新查找设备",
-  "Devices.NoGpuFound": "未找到 CUDA 驱动或 OpenCL 平台，将在处理器上搜索。",
+  "Devices.NoGpuFound": "未找到 CUDA 驱动、OpenCL 平台或 Metal 设备，将在处理器上搜索。",
   "Devices.CpuTag": "[处理器]",
   "Devices.Threads": { "other": "{count} 个线程" },
   "Devices.DutyTitle": "显卡负载",

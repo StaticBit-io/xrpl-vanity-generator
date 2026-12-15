@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "medir velocidade",
   "Devices.Measuring": "medindo…",
   "Devices.RefreshDevices": "Procurar dispositivos de novo",
-  "Devices.NoGpuFound": "Nenhum driver CUDA ou plataforma OpenCL encontrado, a busca usa o processador.",
+  "Devices.NoGpuFound": "Nenhum driver CUDA, plataforma OpenCL ou dispositivo Metal encontrado, a busca usa o processador.",
   "Devices.CpuTag": "[processador]",
   "Devices.Threads": { "one": "{count} linha de execução", "other": "{count} linhas de execução" },
   "Devices.DutyTitle": "Carga da GPU",

@@ -338,7 +338,7 @@ public class SearchSessionTests
         if (anyDevice)
         {
             Assert.Equal(SessionOutcome.CountReached, summary.Outcome);
-            Assert.Matches("^(cuda|opencl):[0-9]+$", target.Id);
+            Assert.Matches("^(cuda|opencl|metal):[0-9]+$", target.Id);
         }
         else
         {
