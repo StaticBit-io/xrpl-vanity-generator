@@ -58,8 +58,9 @@
 
 <h2 id="seeds">Seeds</h2>
 <p>A seed controls its account. It is masked everywhere until you reveal it, and it hides again after 15 seconds or when you leave the page. A copied seed is cleared from the clipboard after 30 seconds, unless you have copied something else by then. Both delays are yours to change in Settings.</p>
-<p>A copied seed stays out of Windows clipboard history and clipboard sync.</p>
-<p>Results are stored in one file, <code>results.dat</code>, encrypted with the Windows Data Protection API (DPAPI). Only the Windows account that wrote the file can read it, so results do not move to another account or computer. No seed appears in a log, a notification or the tray menu.</p>
+<p>A copied seed stays out of Windows clipboard history and clipboard sync. On a Mac it stays on that Mac: Universal Clipboard does not pass it to your other devices.</p>
+<p>On Windows, results are stored in one file, <code>results.dat</code>, encrypted with the Windows Data Protection API (DPAPI). Only the Windows account that wrote the file can read it, so results do not move to another account or computer. No seed appears in a log, a notification or the tray menu.</p>
+<p>On a Mac, <code>results.dat</code> is sealed with a key kept in your login Keychain, so there too only your account on that computer can read it.</p>
 <p><strong>Deleting the application's data deletes <code>results.dat</code>, and every seed in it.</strong> Save the seeds you want to keep first.</p>
 
 <h2 id="qr">Move a wallet to your phone</h2>
