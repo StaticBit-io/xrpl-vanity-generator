@@ -7,7 +7,7 @@ public class AppCommandsTests
 {
     [Theory]
     [InlineData(AppCommand.ToggleSearch, ShortcutStyle.Mac, "⌘↩")]
-    [InlineData(AppCommand.ExportResults, ShortcutStyle.Mac, "⌘E")]
+    [InlineData(AppCommand.ExportResults, ShortcutStyle.Mac, "⇧⌘E")]
     [InlineData(AppCommand.OpenSettings, ShortcutStyle.Mac, "⌘,")]
     [InlineData(AppCommand.ToggleSearch, ShortcutStyle.Windows, "Ctrl+Enter")]
     [InlineData(AppCommand.ExportResults, ShortcutStyle.Windows, "Ctrl+E")]

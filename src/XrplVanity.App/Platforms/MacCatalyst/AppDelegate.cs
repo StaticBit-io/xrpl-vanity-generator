@@ -11,7 +11,7 @@ namespace XrplVanity.App;
 /// The application delegate, and the menu bar's owner. UIKit hands Catalyst apps a document-app
 /// menu bar (Duplicate, Move, Rename, Export As, Print, a Format menu); this one-window utility has
 /// no documents, so those go, and the app's own commands take their place: Settings… (⌘,) in the
-/// application menu, Export TSV… (⌘E) in File, and a Search menu with Start/Stop (⌘↩). The
+/// application menu, Export TSV… (⇧⌘E) in File, and a Search menu with Start/Stop (⌘↩). The
 /// commands run through <see cref="AppCommands"/>, the same router the page's buttons honour, so
 /// an item is greyed out exactly when the button it stands for is.
 /// </summary>
@@ -21,10 +21,13 @@ public class AppDelegate : MauiUIApplicationDelegate
     private const string ToggleSearchAction = "xrplVanityToggleSearch:";
     private const string ExportResultsAction = "xrplVanityExportResults:";
     private const string OpenSettingsAction = "xrplVanityOpenSettings:";
+    private const string OpenProjectAction = "xrplVanityOpenProject:";
+    private const string ProjectUrl = "https://github.com/StaticBit-io/xrpl-vanity-generator";
 
     private static readonly Selector ToggleSearchSelector = new(ToggleSearchAction);
     private static readonly Selector ExportResultsSelector = new(ExportResultsAction);
     private static readonly Selector OpenSettingsSelector = new(OpenSettingsAction);
+    private static readonly Selector OpenProjectSelector = new(OpenProjectAction);
 
     private bool _watchingLanguage;
 
@@ -56,15 +59,25 @@ public class AppDelegate : MauiUIApplicationDelegate
         UIKeyCommand settings = UIKeyCommand.Create(text[ShellText.NavSettings] + "…", null, OpenSettingsSelector, ",", UIKeyModifierFlags.Command, null);
         builder.InsertSiblingMenuAfter(Inline("io.staticbit.vanity.menu.settings", settings), UIMenuIdentifier.About.GetConstant()!);
 
-        // Export TSV… heads the File menu; Close (⌘W) stays below it.
-        UIKeyCommand export = UIKeyCommand.Create(text[ResultsText.ExportTsv], null, ExportResultsSelector, "e", UIKeyModifierFlags.Command, null);
+        // Export TSV… heads the File menu; Close (⌘W) stays below it. ⇧⌘E: plain ⌘E belongs to
+        // Edit › Find › Use Selection for Find, and UIKit silently drops a command on a taken key.
+        UIKeyCommand export = UIKeyCommand.Create(text[ResultsText.ExportTsv], null, ExportResultsSelector, "e", UIKeyModifierFlags.Command | UIKeyModifierFlags.Shift, null);
         builder.InsertChildMenuAtStart(Inline("io.staticbit.vanity.menu.export", export), UIMenuIdentifier.File.GetConstant()!);
 
         // A Search menu after View. The item's title follows the button: Start search or Stop search.
         UIKeyCommand toggle = UIKeyCommand.Create(text[MenuText.StartSearch], null, ToggleSearchSelector, "\r", UIKeyModifierFlags.Command, null);
         UIMenu search = UIMenu.Create(text[ShellText.NavSearch], null, new NSString("io.staticbit.vanity.menu.search"), 0, new UIMenuElement[] { toggle });
         builder.InsertSiblingMenuAfter(search, UIMenuIdentifier.View.GetConstant()!);
+
+        // The default "XRPL Vanity Help" only says that help is not available; point at the
+        // project page, which has the documentation, instead. The menu's search field stays.
+        UICommand project = UICommand.Create(text[SettingsText.ProjectOnGitHub], null, OpenProjectSelector, null);
+        builder.ReplaceChildrenOfMenu(UIMenuIdentifier.Help.GetConstant()!, _ => new UIMenuElement[] { project });
     }
+
+    [Export(OpenProjectAction)]
+    public void OpenProject(NSObject? sender) =>
+        UIApplication.SharedApplication.OpenUrl(new NSUrl(ProjectUrl), new UIApplicationOpenUrlOptions(), null);
 
     [Export(ToggleSearchAction)]
     public void ToggleSearch(NSObject? sender) => Run(AppCommand.ToggleSearch);

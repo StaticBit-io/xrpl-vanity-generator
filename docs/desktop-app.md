@@ -113,11 +113,12 @@ The application has three pages:
 | Command | macOS | Windows | Same as |
 | --- | --- | --- | --- |
 | Start / stop the search | ⌘↩ | Ctrl+Enter | the Start or Stop button on the Search page |
-| Export results as TSV | ⌘E | Ctrl+E | the list's **Export TSV…** (or **Export selected…** when rows are ticked on History) |
+| Export results as TSV | ⇧⌘E | Ctrl+E | the list's **Export TSV…** (or **Export selected…** when rows are ticked on History) |
 | Open Settings | ⌘, | Ctrl+, | the Settings entry in the rail |
 
-A shortcut does nothing when the button it stands for is greyed out or hidden behind a dialog, and
-each button's tooltip names its shortcut. Letters are matched by key position, so Ctrl+E works on
+A shortcut does nothing when the button it stands for is greyed out or hidden behind a dialog. On
+Windows each button's tooltip names its shortcut; on macOS the menu bar lists them (the Mac web
+view shows no tooltips). Letters are matched by key position, so Ctrl+E works on
 any keyboard layout. Under the system's *reduce motion* setting nothing in the window animates.
 
 Text is set in the system face — SF Pro on macOS, Segoe UI Variable on Windows 11 (Segoe UI on
@@ -125,9 +126,10 @@ Windows 10) — and addresses and seeds in SF Mono on macOS and Cascadia Code on
 
 On **macOS** the window has a unified title bar: the page runs up under the traffic lights, as in
 Safari or Notes. The menu bar carries the app's own commands — **Settings…** in the application
-menu, **Export TSV…** in File, a **Search** menu whose item reads Start search or Stop search —
+menu, **Export TSV…** in File (⇧⌘E, since ⌘E is the system's *Use Selection for Find*), a **Search** menu whose item reads Start search or Stop search —
 in the interface language, and none of the document commands (Duplicate, Move, Rename, Export
-As, Print) or the Format menu, which had nothing to act on. ⌘W closes the window, which quits
+As, Print) or the Format menu, which had nothing to act on. Help opens the project page instead of
+the default "help isn't available" item. ⌘W closes the window, which quits
 the app (there is no tray); ⌘Q quits.
 
 On **Windows 11** the window paints Mica behind its title bar and the rail, and the page sits on

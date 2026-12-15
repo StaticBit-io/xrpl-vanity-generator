@@ -91,19 +91,18 @@ public sealed class AppCommands
     /// <summary>A control's label with its shortcut, for a tooltip: "Start (⌘↩)".</summary>
     public string Tooltip(string label, AppCommand command) => $"{label} ({Shortcut(command)})";
 
-    public static string Format(AppCommand command, ShortcutStyle style)
+    public static string Format(AppCommand command, ShortcutStyle style) => (command, style) switch
     {
-        string key = (command, style) switch
-        {
-            (AppCommand.ToggleSearch, ShortcutStyle.Mac) => "↩",
-            (AppCommand.ToggleSearch, _) => "Enter",
-            (AppCommand.ExportResults, _) => "E",
-            (AppCommand.OpenSettings, _) => ",",
-            _ => throw new ArgumentOutOfRangeException(nameof(command)),
-        };
-
-        return style == ShortcutStyle.Mac ? "⌘" + key : "Ctrl+" + key;
-    }
+        (AppCommand.ToggleSearch, ShortcutStyle.Mac) => "⌘↩",
+        // ⇧⌘E, not ⌘E: on the Mac ⌘E is Edit › Find › Use Selection for Find, and the menu bar
+        // drops a second command on a taken key. Shift-Command-E is the usual Export there.
+        (AppCommand.ExportResults, ShortcutStyle.Mac) => "⇧⌘E",
+        (AppCommand.OpenSettings, ShortcutStyle.Mac) => "⌘,",
+        (AppCommand.ToggleSearch, _) => "Ctrl+Enter",
+        (AppCommand.ExportResults, _) => "Ctrl+E",
+        (AppCommand.OpenSettings, _) => "Ctrl+,",
+        _ => throw new ArgumentOutOfRangeException(nameof(command)),
+    };
 
     private Registration? Current(AppCommand command)
     {

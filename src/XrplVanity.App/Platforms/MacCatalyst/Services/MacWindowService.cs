@@ -95,8 +95,10 @@ public sealed class MacWindowService : IWindowService
     /// <summary>
     /// A unified, title-less window as Safari and Notes have: the page runs up under the traffic
     /// lights and the window title is not drawn (the page's own header names the app). The title
-    /// stays set for the Window menu, Mission Control and VoiceOver. The page makes room for the
-    /// traffic lights from WindowChrome.TitleBarOverlay.
+    /// stays set for the Window menu, Mission Control and VoiceOver. Catalyst still draws the title
+    /// bar's translucent band over the top ~30 pt (titlebarAppearsTransparent on the NSWindow does
+    /// not remove it), so the page keeps its controls below that band (WindowChrome.TitleBarOverlay)
+    /// and the band stays what it is natively: the place to drag the window from.
     /// </summary>
     private static void UnifyTitleBar(Window window)
     {
@@ -107,6 +109,7 @@ public sealed class MacWindowService : IWindowService
 
         titlebar.TitleVisibility = UITitlebarTitleVisibility.Hidden;
         titlebar.Toolbar = null;
+        titlebar.SeparatorStyle = UITitlebarSeparatorStyle.None;
     }
 
     private static void RequestFrame(Window window, double width, double height)

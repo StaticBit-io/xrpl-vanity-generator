@@ -437,7 +437,7 @@ Differences from Windows:
   (service `io.staticbit.vanity`), in `~/Library/Application Support/io.staticbit.vanity`.
   A locally rebuilt, unsigned app is asked once whether it may read that key.
 - There is no tray: closing the window stops the search, clears a copied seed and quits.
-- The menu bar holds the app's commands — Settings… (⌘,), Export TSV… (⌘E), Search ›
+- The menu bar holds the app's commands — Settings… (⌘,), Export TSV… (⇧⌘E), Search ›
   Start/Stop (⌘↩) — and the window has a unified title bar. On Windows the same commands
   are Ctrl+, / Ctrl+E / Ctrl+Enter, and Windows 11 draws the window on Mica.
 - Export asks for a folder; the file goes there under the suggested name, never over
