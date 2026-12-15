@@ -358,11 +358,13 @@ public class SearchPageTests : BunitContext
     {
         SearchViewModel vm = Register();
         AppCommands commands = new(ShortcutStyle.Mac);
+        // The shell (MainLayout) owns the handler; the page only blocks it.
+        using IDisposable shell = commands.Register(AppCommand.ToggleSearch, () => vm.CanToggle, vm.Toggle);
         vm.AddPattern("ab", XrplVanity.Core.MatchPosition.Starts, false);
         IRenderedComponent<SearchPage> cut = Render<SearchPage>(p => p.AddCascadingValue(commands));
 
         Assert.Equal("Start (⌘↩)", cut.Find("button.start").GetAttribute("title"));
-        Assert.Equal(vm.CanToggle, commands.CanExecute(AppCommand.ToggleSearch));
+        Assert.True(commands.CanExecute(AppCommand.ToggleSearch));
 
         // The clear dialog makes the page inert; the shortcut goes with it.
         cut.Find(".clear-patterns").Click();

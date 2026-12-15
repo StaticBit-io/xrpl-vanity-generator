@@ -26,13 +26,14 @@ public enum ShortcutStyle
 /// <summary>
 /// Routes <see cref="AppCommand"/>s from wherever they are pressed — a shortcut in the page, the
 /// macOS menu bar — to whichever screen can run them now. A component registers a handler while it
-/// is on screen; the latest registration wins, so a page can narrow what the shell offers (the
-/// Search page refuses Start while one of its dialogs is open). A singleton shared by both sides.
+/// is on screen; the latest registration wins. A page that only needs to switch a command off while
+/// it shows a dialog adds a <see cref="Block"/> instead. A singleton shared by both sides.
 /// </summary>
 public sealed class AppCommands
 {
     private readonly object _gate = new();
     private readonly List<Registration> _registrations = new();
+    private readonly List<Blocker> _blockers = new();
 
     public AppCommands()
         : this(OperatingSystem.IsMacCatalyst() || OperatingSystem.IsMacOS() ? ShortcutStyle.Mac : ShortcutStyle.Windows)
@@ -71,18 +72,53 @@ public sealed class AppCommands
         return registration;
     }
 
-    public bool CanExecute(AppCommand command) => Current(command) is { } handler && Safe(handler.CanExecute);
+    /// <summary>
+    /// Keeps <paramref name="command"/> from running while <paramref name="blocked"/> is true, whoever
+    /// handles it, until the returned object is disposed. A page uses it for the dialogs it shows
+    /// over the shell's own controls: the page behind a dialog is inert, and so are its shortcuts.
+    /// </summary>
+    public IDisposable Block(AppCommand command, Func<bool> blocked)
+    {
+        ArgumentNullException.ThrowIfNull(blocked);
+
+        Blocker blocker = new(this, command, blocked);
+        lock (_gate)
+        {
+            _blockers.Add(blocker);
+        }
+
+        return blocker;
+    }
+
+    public bool CanExecute(AppCommand command) => Ready(command) is not null;
 
     /// <summary>Runs the command if a handler accepts it now; returns whether it ran.</summary>
     public bool Execute(AppCommand command)
     {
-        if (Current(command) is not { } handler || !Safe(handler.CanExecute))
+        if (Ready(command) is not { } handler)
         {
             return false;
         }
 
         handler.Execute();
         return true;
+    }
+
+    private Registration? Ready(AppCommand command)
+    {
+        if (Current(command) is not { } handler || !Safe(handler.CanExecute))
+        {
+            return null;
+        }
+
+        Blocker[] blockers;
+        lock (_gate)
+        {
+            blockers = _blockers.Where(b => b.Command == command).ToArray();
+        }
+
+        // A blocker that throws is a page mid-teardown: it counts as blocking until it is gone.
+        return blockers.Any(b => !Safe(() => !b.Blocked())) ? null : handler;
     }
 
     /// <summary>The shortcut as the platform writes it: "⌘↩" on macOS, "Ctrl+Enter" on Windows.</summary>
@@ -139,6 +175,23 @@ public sealed class AppCommands
         {
             _registrations.Remove(registration);
         }
+    }
+
+    private void Remove(Blocker blocker)
+    {
+        lock (_gate)
+        {
+            _blockers.Remove(blocker);
+        }
+    }
+
+    private sealed class Blocker(AppCommands owner, AppCommand command, Func<bool> blocked) : IDisposable
+    {
+        public AppCommand Command { get; } = command;
+
+        public Func<bool> Blocked { get; } = blocked;
+
+        public void Dispose() => owner.Remove(this);
     }
 
     private sealed class Registration(AppCommands owner, AppCommand command, Func<bool> canExecute, Action execute) : IDisposable

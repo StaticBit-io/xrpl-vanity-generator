@@ -39,10 +39,16 @@
         Window.CloseRequested += OnCloseRequested;
         Localizer.Changed += OnLanguageChanged;
 
-        // The shell's own handlers work from any page; the Search page narrows Start/Stop while
-        // one of its dialogs is open.
-        _toggleSearch = Commands.Register(AppCommand.ToggleSearch, () => !_askClose && Vm.CanToggle, () => InvokeAsync(Vm.Toggle));
-        _openSettings = Commands.Register(AppCommand.OpenSettings, () => !_askClose, () => InvokeAsync(() => Navigation.NavigateTo("settings")));
+        // The shell's own handlers work from any page and follow the controls they stand for: the
+        // tutorial makes the Start button and the rail inert on most of its steps (and on its offer
+        // card), and the shortcut is then as dead as the button. Pages block Start/Stop while one of
+        // their own dialogs is open.
+        _toggleSearch = Commands.Register(AppCommand.ToggleSearch,
+            () => !_askClose && !Tutorial.IsInert(TutorialRegions.Start) && Vm.CanToggle,
+            () => InvokeAsync(Vm.Toggle));
+        _openSettings = Commands.Register(AppCommand.OpenSettings,
+            () => !_askClose && !Tutorial.IsInert(TutorialRegions.Nav),
+            () => InvokeAsync(() => Navigation.NavigateTo("settings")));
     }
 
     /// <summary>Called by the page's key listener (Windows); the menu bar calls the router directly.</summary>

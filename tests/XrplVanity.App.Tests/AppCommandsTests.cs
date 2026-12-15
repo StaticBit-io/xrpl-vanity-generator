@@ -66,4 +66,35 @@ public class AppCommandsTests
         Assert.False(commands.CanExecute(AppCommand.OpenSettings));
         Assert.False(commands.Execute(AppCommand.OpenSettings));
     }
+
+    [Fact]
+    public void A_Block_Switches_A_Command_Off_Whoever_Handles_It()
+    {
+        AppCommands commands = new(ShortcutStyle.Windows);
+        int ran = 0;
+        bool dialogOpen = true;
+        using IDisposable shell = commands.Register(AppCommand.ToggleSearch, () => true, () => ran++);
+        IDisposable page = commands.Block(AppCommand.ToggleSearch, () => dialogOpen);
+
+        Assert.False(commands.Execute(AppCommand.ToggleSearch));
+        Assert.False(commands.CanExecute(AppCommand.OpenSettings));
+
+        dialogOpen = false;
+        Assert.True(commands.Execute(AppCommand.ToggleSearch));
+
+        dialogOpen = true;
+        page.Dispose();
+        Assert.True(commands.Execute(AppCommand.ToggleSearch));
+        Assert.Equal(2, ran);
+    }
+
+    [Fact]
+    public void A_Block_That_Throws_Still_Blocks()
+    {
+        AppCommands commands = new(ShortcutStyle.Mac);
+        using IDisposable shell = commands.Register(AppCommand.ToggleSearch, () => true, () => { });
+        using IDisposable page = commands.Block(AppCommand.ToggleSearch, () => throw new ObjectDisposedException("page"));
+
+        Assert.False(commands.CanExecute(AppCommand.ToggleSearch));
+    }
 }

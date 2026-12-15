@@ -385,4 +385,32 @@ public class HistoryPageTests : BunitContext
         // Two wallets: the backup format is the only one a single code can carry.
         Assert.True(cut.Find("button.format-seed").HasAttribute("disabled"));
     }
+
+    [Fact]
+    public void Start_Stop_Shortcut_Is_Off_While_A_Dialog_Covers_The_Page()
+    {
+        MemoryResultStore store = new();
+        SeedTwo(store);
+        AppCommands commands = new(ShortcutStyle.Windows);
+        using IDisposable shell = commands.Register(AppCommand.ToggleSearch, () => true, () => { });
+        Services.AddSingleton<IResultStore>(store);
+        Services.AddSingleton(new SearchViewModel(new MemorySettingsStore(), store, new FakeNotifications(), () => Array.Empty<XrplVanity.Search.DeviceCatalogEntry>()));
+        Services.AddSingleton<IClipboardService>(new FakeClipboard());
+        Services.AddSingleton<IFileDialogService>(new FakeFileDialog());
+        Services.AddSingleton<TimeProvider>(TimeProvider.System);
+        IRenderedComponent<HistoryPage> cut = Render<HistoryPage>(p => p.AddCascadingValue(commands));
+        Assert.True(commands.CanExecute(AppCommand.ToggleSearch));
+
+        cut.FindAll("button.delete")[0].Click();
+        Assert.False(commands.CanExecute(AppCommand.ToggleSearch));
+
+        cut.Find("button.confirm").Click();
+        Assert.True(commands.CanExecute(AppCommand.ToggleSearch));
+
+        cut.FindAll("button.show-qr")[0].Click();
+        Assert.False(commands.CanExecute(AppCommand.ToggleSearch));
+
+        cut.Instance.Dispose();
+        Assert.True(commands.CanExecute(AppCommand.ToggleSearch));
+    }
 }

@@ -246,4 +246,21 @@ public class MainLayoutTests : BunitContext
         Assert.Equal(string.Empty, WindowChrome.Plain.ShellClasses);
         Assert.Equal("chrome-overlay", new WindowChrome(TitleBarOverlay: true).ShellClasses);
     }
+
+    [Fact]
+    public void The_Tutorial_Turns_Off_The_Start_And_Settings_Shortcuts_With_Their_Controls()
+    {
+        (SearchViewModel vm, FakeWindowService _) = Register();
+        vm.AddPattern("ab", XrplVanity.Core.MatchPosition.Starts, false);
+        Render<MainLayout>();
+        Assert.True(_commands.CanExecute(AppCommand.ToggleSearch));
+        Assert.True(_commands.CanExecute(AppCommand.OpenSettings));
+
+        // The offer card makes every region inert, the Start button and the rail among them.
+        Services.GetRequiredService<TutorialService>().ShowOffer();
+
+        Assert.False(_commands.CanExecute(AppCommand.ToggleSearch));
+        Assert.False(_commands.Execute(AppCommand.OpenSettings));
+        Assert.Equal(SearchState.Idle, vm.State);
+    }
 }

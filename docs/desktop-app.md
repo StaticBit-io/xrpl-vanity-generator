@@ -116,7 +116,8 @@ The application has three pages:
 | Export results as TSV | ⇧⌘E | Ctrl+E | the list's **Export TSV…** (or **Export selected…** when rows are ticked on History) |
 | Open Settings | ⌘, | Ctrl+, | the Settings entry in the rail |
 
-A shortcut does nothing when the button it stands for is greyed out or hidden behind a dialog. On
+A shortcut does nothing when the button it stands for is greyed out, hidden behind a dialog or
+held by the tutorial. On
 Windows each button's tooltip names its shortcut; on macOS the menu bar lists them (the Mac web
 view shows no tooltips). Letters are matched by key position, so Ctrl+E works on
 any keyboard layout. Under the system's *reduce motion* setting nothing in the window animates.

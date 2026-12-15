@@ -27,8 +27,8 @@ public partial class SearchPage
         base.OnInitialized();
         Tutorial.Changed += OnTutorialChanged;
 
-        // Narrows the shell's Start/Stop while this page shows a dialog.
-        _toggleSearch = Commands?.Register(Services.AppCommand.ToggleSearch, () => !DialogOpen && Vm.CanToggle, () => InvokeAsync(Vm.Toggle));
+        // The shell runs Start/Stop; this page switches it off while it shows a dialog.
+        _toggleSearch = Commands?.Block(Services.AppCommand.ToggleSearch, () => DialogOpen);
     }
 
     // Tutorial.Changed is raised on worker threads, like the view model's, so the work is marshalled.

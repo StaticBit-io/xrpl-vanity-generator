@@ -60,7 +60,7 @@
       <TutorialRegion Name="@TutorialRegions.Results">
         @* IsSandbox is read before Results: a sandbox that ends between the two reads then shows the
            user's results locked, never the practice ones unlocked. *@
-        <ResultsList ShortcutsEnabled="!DialogOpen" SecretsLocked="Vm.IsSandbox" Items="Vm.Results" ShowTarget="true" OnShowQr="ShowQr" RevealSeconds="Vm.Settings.SeedRevealSeconds" ClipboardClearSeconds="Vm.Settings.ClipboardClearSeconds" />
+        <ResultsList ShortcutsEnabled="@(!DialogOpen && !Tutorial.IsInert(TutorialRegions.Results))" SecretsLocked="Vm.IsSandbox" Items="Vm.Results" ShowTarget="true" OnShowQr="ShowQr" RevealSeconds="Vm.Settings.SeedRevealSeconds" ClipboardClearSeconds="Vm.Settings.ClipboardClearSeconds" />
       </TutorialRegion>
     </div>
   </div>
