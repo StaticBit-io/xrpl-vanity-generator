@@ -192,7 +192,9 @@ public class MainLayoutTests : BunitContext
     [Fact]
     public void The_Settings_Shortcut_Opens_The_Settings_Page()
     {
-        Register();
+        (SearchViewModel vm, FakeWindowService _) = Register();
+        // Already offered, so the offer card (which holds the shortcut) cannot appear mid-test.
+        vm.SaveSettings(s => s with { TutorialOffered = true });
         Render<MainLayout>();
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
 
@@ -204,7 +206,10 @@ public class MainLayoutTests : BunitContext
     [Fact]
     public void The_Page_Key_Listener_Runs_Commands_By_Name()
     {
-        Register();
+        (SearchViewModel vm, FakeWindowService _) = Register();
+        // Already offered: the layout's offer check runs off the UI thread, and while the offer card
+        // shows, the Settings shortcut is held by the tutorial like the rail it stands for.
+        vm.SaveSettings(s => s with { TutorialOffered = true });
         IRenderedComponent<MainLayout> cut = Render<MainLayout>();
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
 
