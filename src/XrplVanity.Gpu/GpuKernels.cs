@@ -15,6 +15,14 @@ public static class GpuKernels
     /// <summary>The OpenCL C 1.2 program: opencl_shim.h followed by xrpl_vanity_body.h.</summary>
     public static string ReadOpenClSource() => ReadResource("opencl_shim.h") + "\n" + ReadResource("xrpl_vanity_body.h");
 
+    /// <summary>
+    /// The Metal Shading Language program: metal_shim.h followed by xrpl_vanity_body.h, rewritten
+    /// by <see cref="Metal.MetalKernelSource"/>: explicit address spaces, kernel entry points,
+    /// and fe_mul / fe_sqr taken from metal_field.h.
+    /// </summary>
+    public static string ReadMetalSource() =>
+        Metal.MetalKernelSource.Build(ReadResource("metal_shim.h"), ReadResource("metal_field.h"), ReadResource("xrpl_vanity_body.h"));
+
     /// <summary>The exact source build-ptx.py hands to NVRTC: cuda_shim.h, a newline, the body.</summary>
     public static string ReadCudaSource() => ReadResource("cuda_shim.h") + "\n" + ReadResource("xrpl_vanity_body.h");
 

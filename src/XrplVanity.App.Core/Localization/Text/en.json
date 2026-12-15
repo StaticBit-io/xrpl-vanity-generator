@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "measure speed",
   "Devices.Measuring": "measuring…",
   "Devices.RefreshDevices": "Refresh devices",
-  "Devices.NoGpuFound": "No CUDA driver or OpenCL platform found, searching on the CPU.",
+  "Devices.NoGpuFound": "No CUDA driver, OpenCL platform or Metal device found, searching on the CPU.",
   "Devices.CpuTag": "[cpu]",
   "Devices.Threads": { "one": "{count} thread", "other": "{count} threads" },
   "Devices.DutyTitle": "GPU duty",
@@ -212,7 +212,7 @@
   "Settings.TutorialDesc": "A short walk through one real search",
   "Settings.StartTutorial": "Start tutorial",
   "Settings.AboutTitle": "About",
-  "Settings.AboutDescription": "XRPL Vanity {version} · CUDA and OpenCL search engines · fonts Inter and Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · CUDA and OpenCL search engines · font Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "Project on GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit on GitHub",
   "Tutorial.OfferTitle": "Take a short tutorial?",
@@ -260,5 +260,6 @@
   "Tray.Show": "Show",
   "Tray.Duty": "Duty",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Stop search"
+  "Tray.StopSearch": "Stop search",
+  "Menu.StartSearch": "Start search"
 }

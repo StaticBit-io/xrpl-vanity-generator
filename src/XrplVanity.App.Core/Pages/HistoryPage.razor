@@ -40,7 +40,7 @@
     }
   </div>
   @* KnownAddresses is the unfiltered universe on purpose: a row leaves the selection when it leaves the store, not when the filter hides it. *@
-  <ResultsList Items="Filtered()" ShowTarget="true" Selectable="true" KnownAddresses="_knownAddresses"
+  <ResultsList ShortcutsEnabled="@(_pending is null && _qrRows is null)" Items="Filtered()" ShowTarget="true" Selectable="true" KnownAddresses="_knownAddresses"
                OnDelete="DeleteCallback" OnDeleteSelected="DeleteSelectedCallback" OnShowQr="rows => _qrRows = rows"
                RevealSeconds="Vm.Settings.SeedRevealSeconds" ClipboardClearSeconds="Vm.Settings.ClipboardClearSeconds" />
   @* The mockup replaces this footer with the red banner when results.dat cannot be read. *@

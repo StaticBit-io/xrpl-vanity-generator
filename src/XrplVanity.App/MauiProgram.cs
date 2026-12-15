@@ -56,6 +56,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IWindowService>(sp => sp.GetRequiredService<MacWindowService>());
         builder.Services.AddSingleton<IKeepAwakeService, MacKeepAwakeService>();
 #endif
+        builder.Services.AddSingleton<WindowChrome>(PlatformWindowChrome());
+        builder.Services.AddSingleton<AppCommands>();
         builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
         builder.Services.AddSingleton(sp => new Localizer(
             sp.GetRequiredService<ISettingsStore>().Load().Language,
@@ -91,6 +93,37 @@ public static class MauiProgram
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// How the native window frames the page. macOS: content runs under a transparent title bar
+    /// (MacWindowService hides the title). Windows 11: a Mica backdrop shows through the page's
+    /// title bar strip and rail (WindowsWindowService sets it); Windows 10 has no Mica and keeps the
+    /// plain opaque window.
+    /// </summary>
+    private static WindowChrome PlatformWindowChrome()
+    {
+#if MACCATALYST
+        return new WindowChrome(TitleBarOverlay: true);
+#elif WINDOWS
+        if (!WindowsWindowService.MicaSupported)
+        {
+            return WindowChrome.Plain;
+        }
+
+        // The WebView paints white (then the page's colour) behind the page unless told to be
+        // transparent; the loader reads this when it creates the controller. A value set outside the
+        // process wins.
+        const string variable = "WEBVIEW2_DEFAULT_BACKGROUND_COLOR";
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(variable)))
+        {
+            Environment.SetEnvironmentVariable(variable, "00000000");
+        }
+
+        return new WindowChrome(Mica: true);
+#else
+        return WindowChrome.Plain;
+#endif
     }
 
 #if WINDOWS

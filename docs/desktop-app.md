@@ -14,7 +14,7 @@ The application has three pages:
 
 - **Search** — build a pattern set (`starts` / `ends` / `contains` / `starts and ends
   with`, case-sensitive or case-insensitive), pick the targets to search on (the CPU
-  with a thread count, plus every CUDA and OpenCL device found), see the estimated
+  with a thread count, plus every CUDA, OpenCL and Metal device found), see the estimated
   candidates per match and the expected time, set the GPU duty cycle, and watch the
   live rate, candidate count and hits. Every hit lands in the results list with its
   address, pattern, target and time. The four base58 look-alikes absent from the XRPL
@@ -108,6 +108,35 @@ The application has three pages:
 - **Settings** — everything in the table below. There is no Save button: each control
   writes to `settings.json` as it changes.
 
+### Keyboard shortcuts and window
+
+| Command | macOS | Windows | Same as |
+| --- | --- | --- | --- |
+| Start / stop the search | ⌘↩ | Ctrl+Enter | the Start or Stop button on the Search page |
+| Export results as TSV | ⇧⌘E | Ctrl+E | the list's **Export TSV…** (or **Export selected…** when rows are ticked on History) |
+| Open Settings | ⌘, | Ctrl+, | the Settings entry in the rail |
+
+A shortcut does nothing when the button it stands for is greyed out, hidden behind a dialog or
+held by the tutorial. On
+Windows each button's tooltip names its shortcut; on macOS the menu bar lists them (the Mac web
+view shows no tooltips). Letters are matched by key position, so Ctrl+E works on
+any keyboard layout. Under the system's *reduce motion* setting nothing in the window animates.
+
+Text is set in the system face — SF Pro on macOS, Segoe UI Variable on Windows 11 (Segoe UI on
+Windows 10) — and addresses and seeds in SF Mono on macOS and Cascadia Code on Windows.
+
+On **macOS** the window has a unified title bar: the page runs up under the traffic lights, as in
+Safari or Notes. The menu bar carries the app's own commands — **Settings…** in the application
+menu, **Export TSV…** in File (⇧⌘E, since ⌘E is the system's *Use Selection for Find*), a **Search** menu whose item reads Start search or Stop search —
+in the interface language, and none of the document commands (Duplicate, Move, Rename, Export
+As, Print) or the Format menu, which had nothing to act on. Help opens the project page instead of
+the default "help isn't available" item. ⌘W closes the window, which quits
+the app (there is no tray); ⌘Q quits.
+
+On **Windows 11** the window paints Mica behind its title bar and the rail, and the page sits on
+it as a layer, the way Explorer and Settings look; the caption buttons, the drag area and the
+tray behaviour are unchanged. Windows 10 has no Mica and keeps the plain dark window.
+
 ### Tutorial
 
 On the first start of an empty installation the application offers a short walk through one real
@@ -132,7 +161,7 @@ Settings page, which is disabled while a search or a speed measurement is runnin
 | Rate hints | The last measured speed per device, used for the estimate before a run. **Forget rate hints** clears them. | — |
 | Data folder | Where `settings.json` and `results.dat` live, with **Open folder**. | — |
 | Tutorial | **Start tutorial** runs the first-run walk-through again on an empty practice workspace. Disabled while a search or a speed measurement is running. | — |
-| About | Version, search engines, font licences, and links to the project on GitHub, StaticBit on GitHub, X and staticbit.io. | — |
+| About | Version, search engines, font licence, and links to the project on GitHub, StaticBit on GitHub, X and staticbit.io. | — |
 
 Seeds are masked everywhere by default. A row reveals its seed only on request and hides
 it again after the configured timeout or when the page is left. Copying a seed puts it on
@@ -182,7 +211,8 @@ in the other only through a TSV export.
   Windows 10 updates; if it is missing the window opens blank (see
   [Troubleshooting](#troubleshooting)).
 - For GPU search, either an NVIDIA driver (CUDA) or any installed OpenCL platform. With
-  neither, the application says so and searches on the CPU.
+  neither, the application says so and searches on the CPU. (On macOS the GPU is
+  reached through Metal; see [macOS disk image](#macos-disk-image).)
 - The MSIX package is self-contained: no .NET runtime has to be installed separately. So
   is the portable ZIP, which also carries the Windows App SDK runtime.
 
@@ -427,6 +457,16 @@ sudo xcode-select -s /Applications/Xcode-27.2.0.app/Contents/Developer
 sudo dotnet workload install maui-maccatalyst --version 10.0.405.1
 ```
 
+On a Mac the device card lists the GPU through Metal (backend `metal`, for example
+`metal:0 · Apple9 family, 17.8 GB unified memory` on an M3) with the same controls as a
+CUDA or OpenCL device: the checkbox, the duty slider and *measure speed*. The kernel is
+compiled the first time the device opens (a few seconds; macOS caches it), and every hit
+is re-derived on the CPU before it is shown, as on every GPU. On an Apple M3 the GPU
+searches about 1.1M candidates/s against about 190k/s on its 8 CPU cores, roughly six times faster. Apple
+silicon is the verified target; Metal also enumerates the AMD and Intel GPUs of Intel
+Macs, which are untested. Apple's OpenCL is not used: it derives wrong keys on an M3. See
+the README's *Metal (macOS)* section for how the backend is built.
+
 The macOS release is independent of the Windows one. Push a tag `app-mac-v<version>` (on a commit of
 `main` whose `VanityVersion` is `<version>`, as for Windows) and the workflow publishes a release of
 its own, "XRPL Vanity <version> for macOS", with the DMG and its `.sha256`. Either platform can ship,
@@ -484,7 +524,6 @@ signed by the same team.
 
 | Asset | Version | Licence |
 | --- | --- | --- |
-| [Inter](https://github.com/rsms/inter/releases/tag/v4.1) (`Inter-Regular`, `Inter-Medium`, `Inter-SemiBold`) | v4.1 | SIL Open Font License 1.1 — `src/XrplVanity.App.Core/wwwroot/fonts/LICENSE-Inter.txt` |
 | [Cascadia Code](https://github.com/microsoft/cascadia-code/releases/tag/v2407.24) | v2407.24 | SIL Open Font License 1.1 — `src/XrplVanity.App.Core/wwwroot/fonts/LICENSE-CascadiaCode.txt` |
 | [Bootstrap](https://getbootstrap.com/) (`bootstrap.min.css` only) | 5.3.3 | MIT — `src/XrplVanity.App.Core/wwwroot/lib/bootstrap/LICENSE` |
 | [H.NotifyIcon.Maui](https://github.com/HavenDV/H.NotifyIcon) (tray icon and menu) | 2.4.1 | MIT |
@@ -505,9 +544,9 @@ storage layer. Each step names what you should see.
 2. **Launch.** The window opens at 1100 × 720 with the Search page, the nav rail, and the
    device list populated; the status pill reads *Idle* and Start is disabled with the hint
    "Add at least one reachable pattern."
-3. **No-GPU banner.** On a machine with neither an NVIDIA driver nor an OpenCL platform,
-   the device list shows only the CPU row and a yellow banner reads "No CUDA driver or
-   OpenCL platform found — searching on the CPU". Start stays enabled.
+3. **No-GPU banner.** On a machine with no NVIDIA driver, OpenCL platform or Metal device,
+   the device list shows only the CPU row and a yellow banner reads "No CUDA driver,
+   OpenCL platform or Metal device found, searching on the CPU". Start stays enabled.
 4. **Measure speed.** With a device selected and no search running, press **measure
    speed** on the Devices card: it reads "measuring…" and disables itself, then returns
    to "measure speed" and the ESTIMATE card starts showing a time instead of "rate
@@ -516,7 +555,7 @@ storage layer. Each step names what you should see.
    Start: the pill turns *Searching*, the rate, candidate and found counters climb, and
    the CPU row reads *running*. Press Stop: the pill returns to *Idle*, the row reads
    *finished*, and the final rate stays on screen.
-6. **Start and stop on the GPU.** Clear the CPU checkbox, select a `cuda` or `opencl`
+6. **Start and stop on the GPU.** Clear the CPU checkbox, select a `cuda`, `opencl` or `metal`
    device and repeat. The device row shows the device name and its own rate, which should
    be two orders of magnitude above the CPU rate.
 7. **Paired pattern.** Switch the position selector to `starts and ends with`: the single
@@ -689,7 +728,7 @@ missing, or the package was registered from a layout without `wwwroot`. Install 
 and if you registered a loose layout, register `bin\publish\` rather than the build output.
 
 **No devices are listed beyond the CPU.** The application enumerates CUDA through the
-NVIDIA driver and OpenCL through the installed ICDs. Install or update the GPU driver,
+NVIDIA driver, OpenCL through the installed ICDs, and on macOS the GPU through Metal. Install or update the GPU driver,
 then press the refresh button on the DEVICES card — it re-runs the enumeration without a
 restart.
 

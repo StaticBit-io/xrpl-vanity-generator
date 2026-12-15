@@ -1,6 +1,5 @@
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; src: url("../fonts/Inter-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; src: url("../fonts/Inter-Medium.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; src: url("../fonts/Inter-SemiBold.woff2") format("woff2"); }
+// Text is set in the platform's own face (see --font-text). Cascadia Code is still shipped for
+// addresses and seeds on Windows 10, which has no Cascadia of its own; macOS uses SF Mono.
 @font-face { font-family: "Cascadia Code"; font-style: normal; font-weight: 400; src: url("../fonts/CascadiaCode.woff2") format("woff2"); }
 
 html, body { background: var(--bg); color: var(--text); font-family: var(--font-text); font-size: 14px; margin: 0; height: 100%; }

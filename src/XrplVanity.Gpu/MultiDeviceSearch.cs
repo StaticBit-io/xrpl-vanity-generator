@@ -232,9 +232,11 @@ public sealed class MultiDeviceSearch
         {
             stats.DeviceName = device!.Name;
             TryLog(stats, stop, $"GPU[{stats.Selector}]: {device.Name}");
-            if (string.Equals(device.Backend, "opencl", StringComparison.OrdinalIgnoreCase) && open.Elapsed.TotalSeconds > 1.0)
+            if ((string.Equals(device.Backend, "opencl", StringComparison.OrdinalIgnoreCase) || string.Equals(device.Backend, "metal", StringComparison.OrdinalIgnoreCase))
+                && open.Elapsed.TotalSeconds > 1.0)
             {
-                TryLog(stats, stop, $"note: compiling the OpenCL program for {stats.Selector} took {open.Elapsed.TotalSeconds:F1} s");
+                string language = string.Equals(device.Backend, "metal", StringComparison.OrdinalIgnoreCase) ? "Metal" : "OpenCL";
+                TryLog(stats, stop, $"note: compiling the {language} program for {stats.Selector} took {open.Elapsed.TotalSeconds:F1} s");
             }
 
             Stopwatch run = Stopwatch.StartNew();

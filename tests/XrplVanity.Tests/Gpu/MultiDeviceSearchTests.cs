@@ -367,7 +367,7 @@ public sealed class MultiDeviceSearchTests
         {
             Assert.True(stats.Opened, stats.Failure);
             Assert.False(stats.Selector.IsFirstAvailable);
-            Assert.Contains(stats.Selector.Backend, new[] { "cuda", "opencl" });
+            Assert.Contains(stats.Selector.Backend, new[] { "cuda", "opencl", "metal" });
         }
         else
         {

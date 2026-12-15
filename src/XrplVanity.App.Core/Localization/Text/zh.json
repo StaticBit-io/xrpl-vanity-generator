@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "测量速度",
   "Devices.Measuring": "正在测量…",
   "Devices.RefreshDevices": "重新查找设备",
-  "Devices.NoGpuFound": "未找到 CUDA 驱动或 OpenCL 平台，将在处理器上搜索。",
+  "Devices.NoGpuFound": "未找到 CUDA 驱动、OpenCL 平台或 Metal 设备，将在处理器上搜索。",
   "Devices.CpuTag": "[处理器]",
   "Devices.Threads": { "other": "{count} 个线程" },
   "Devices.DutyTitle": "显卡负载",
@@ -212,7 +212,7 @@
   "Settings.TutorialDesc": "通过一次真实的搜索快速上手",
   "Settings.StartTutorial": "开始教程",
   "Settings.AboutTitle": "关于",
-  "Settings.AboutDescription": "XRPL Vanity {version} · CUDA 和 OpenCL 搜索引擎 · 字体 Inter 和 Cascadia Code，SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · CUDA 和 OpenCL 搜索引擎 · 字体 Cascadia Code，SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "GitHub 上的项目",
   "Settings.StaticBitOnGitHub": "GitHub 上的 StaticBit",
   "Tutorial.OfferTitle": "要看一个简短的教程吗？",
@@ -260,5 +260,6 @@
   "Tray.Show": "显示",
   "Tray.Duty": "负载",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "停止搜索"
+  "Tray.StopSearch": "停止搜索",
+  "Menu.StartSearch": "开始搜索"
 }

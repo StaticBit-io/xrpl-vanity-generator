@@ -93,9 +93,10 @@ public sealed class CliOptions
                 case "--backend":
                     backend = Next(args, ref i, arg);
                     if (!string.Equals(backend, "cuda", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(backend, "opencl", StringComparison.OrdinalIgnoreCase))
+                        && !string.Equals(backend, "opencl", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(backend, "metal", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new ArgumentException("Option '--backend' must be 'cuda' or 'opencl'.");
+                        throw new ArgumentException("Option '--backend' must be 'cuda', 'opencl' or 'metal'.");
                     }
 
                     backend = backend.ToLowerInvariant();

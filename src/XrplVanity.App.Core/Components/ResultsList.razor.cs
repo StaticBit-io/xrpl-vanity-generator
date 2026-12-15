@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using XrplVanity.App.Core.Localization;
+using XrplVanity.App.Core.Services;
 using XrplVanity.App.Core.ViewModels;
 
 namespace XrplVanity.App.Core.Components;
@@ -16,6 +17,14 @@ public partial class ResultsList : IDisposable
     private List<SessionResult> _items = new();
     private UiText? _exportError;
     private volatile bool _disposed;
+    private bool _exporting;
+    private IDisposable? _exportCommand;
+
+    /// <summary>The shell's command router; null when the list is rendered without the shell.</summary>
+    [CascadingParameter] public AppCommands? Commands { get; set; }
+
+    /// <summary>False while the host shows a dialog over the list: the export shortcut is then off, as the covered buttons are.</summary>
+    [Parameter] public bool ShortcutsEnabled { get; set; } = true;
 
     [Parameter, EditorRequired] public IReadOnlyList<SessionResult> Items { get; set; } = Array.Empty<SessionResult>();
     [Parameter] public bool ShowTarget { get; set; }
@@ -46,6 +55,19 @@ public partial class ResultsList : IDisposable
     /// here would go inert along with the page behind it.
     /// </summary>
     [Parameter] public EventCallback<IReadOnlyList<SessionResult>> OnShowQr { get; set; }
+
+    protected override void OnInitialized()
+    {
+        // The shortcut does what the enabled export button does: the selection when there is one,
+        // else everything the list shows.
+        _exportCommand = Commands?.Register(AppCommand.ExportResults, CanExportByShortcut, () => InvokeAsync(async () =>
+        {
+            await Export(_selected.Count > 0 ? SelectedItems() : _items);
+            if (!_disposed) StateHasChanged();
+        }));
+    }
+
+    private bool CanExportByShortcut() => !_disposed && ShortcutsEnabled && !_exporting && !SecretsLocked && (Items.Count > 0 || _selected.Count > 0);
 
     protected override void OnParametersSet()
     {
@@ -223,6 +245,9 @@ public partial class ResultsList : IDisposable
     /// <summary>Takes the rows to write so the header button and the selection bar share one picker, one write and one error path.</summary>
     private async Task Export(IReadOnlyList<SessionResult> rows)
     {
+        if (_exporting) return;
+
+        _exporting = true;
         _exportError = null;
         try
         {
@@ -239,11 +264,16 @@ public partial class ResultsList : IDisposable
         {
             _exportError = UiText.Of(ResultsText.ExportFailed, ("detail", ex.Message));
         }
+        finally
+        {
+            _exporting = false;
+        }
     }
 
     public void Dispose()
     {
         _disposed = true;
+        _exportCommand?.Dispose();
         foreach (ITimer timer in _hideTimers.Values) timer.Dispose();
         _hideTimers.Clear();
     }

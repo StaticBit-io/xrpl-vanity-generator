@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "medir velocidade",
   "Devices.Measuring": "medindo…",
   "Devices.RefreshDevices": "Procurar dispositivos de novo",
-  "Devices.NoGpuFound": "Nenhum driver CUDA ou plataforma OpenCL encontrado, a busca usa o processador.",
+  "Devices.NoGpuFound": "Nenhum driver CUDA, plataforma OpenCL ou dispositivo Metal encontrado, a busca usa o processador.",
   "Devices.CpuTag": "[processador]",
   "Devices.Threads": { "one": "{count} linha de execução", "other": "{count} linhas de execução" },
   "Devices.DutyTitle": "Carga da GPU",
@@ -212,7 +212,7 @@
   "Settings.TutorialDesc": "Um guia rápido por uma busca de verdade",
   "Settings.StartTutorial": "Iniciar tutorial",
   "Settings.AboutTitle": "Sobre",
-  "Settings.AboutDescription": "XRPL Vanity {version} · mecanismos de busca CUDA e OpenCL · fontes Inter e Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · mecanismos de busca CUDA e OpenCL · fonte Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "O projeto no GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit no GitHub",
   "Tutorial.OfferTitle": "Quer fazer um tutorial rápido?",
@@ -260,5 +260,6 @@
   "Tray.Show": "Mostrar",
   "Tray.Duty": "Carga",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Parar busca"
+  "Tray.StopSearch": "Parar busca",
+  "Menu.StartSearch": "Iniciar busca"
 }
