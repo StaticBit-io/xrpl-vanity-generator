@@ -34,6 +34,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          # The build runs code from NuGet packages; it gets no token to push with. The fetch of main
+          # below needs none, the repository being public, and gh gets its token from GH_TOKEN.
+          persist-credentials: false
 
       - name: The tag is on main and matches VanityVersion
         id: version
@@ -122,4 +125,4 @@ jobs:
 
           More: https://xrpl-vanity.staticbit.io/desktop/
           EOF
-          gh release create "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256" --title "XRPL Vanity $VERSION for Windows" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" "$NAME" "$NAME.sha256" -R "$GITHUB_REPOSITORY" --title "XRPL Vanity $VERSION for Windows" --notes-file notes.md --verify-tag
