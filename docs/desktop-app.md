@@ -412,7 +412,19 @@ set outside the process wins.
 `app/build-macos.sh` (`build`, then `package`, or both with no argument) builds
 `XrplVanity-<version>-macos-universal.dmg`: one Mac Catalyst app for
 Apple silicon and Intel (macOS 12 or newer), with a link to Applications to drag it onto. The
-same script runs in `.github/workflows/macos-release.yml` on a `macos-26` runner.
+same script runs in `.github/workflows/macos-release.yml` on the `xcode-27` runner (macOS 27).
+
+The release toolchain is pinned and moves as one piece: .NET SDK 10.0.405, workload set 10.0.405.1
+(Mac Catalyst 27.2) and Xcode 27.2, the Xcode that workload is built for. The .NET runtime inside the
+app comes from the workload set — 10.0.16 with this one — so an older set ships an older runtime. The
+workflow reads the runtime out of the built app and refuses a tagged release that is behind the
+current .NET 10 patch; when a new patch comes out, raise the SDK, the workload set and, if the
+workload asks for it, the Xcode together. A local release build needs the same toolchain:
+
+```bash
+sudo xcode-select -s /Applications/Xcode-27.2.0.app/Contents/Developer
+sudo dotnet workload install maui-maccatalyst --version 10.0.405.1
+```
 
 The macOS release is independent of the Windows one. Push a tag `app-mac-v<version>` (on a commit of
 `main` whose `VanityVersion` is `<version>`, as for Windows) and the workflow publishes a release of
@@ -431,7 +443,7 @@ deployments), which any device can give.
 ```bash
 CODESIGN_IDENTITY="Developer ID Application: <name> (<team id>)" \
 NOTARY_KEY_PATH=~/AuthKey_XXXXXXXXXX.p8 NOTARY_KEY_ID=XXXXXXXXXX NOTARY_ISSUER_ID=<issuer uuid> \
-VANITY_SKIP_XCODE_CHECK=1 ./app/build-macos.sh
+./app/build-macos.sh
 ```
 
 Without `CODESIGN_IDENTITY` the DMG is unsigned; without the three `NOTARY_*` variables it is

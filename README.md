@@ -421,7 +421,9 @@ open "src/XrplVanity.App/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/XRPL Va
 ```
 
 Add `-p:ValidateXcodeVersion=false` when the installed Xcode is newer than the one
-the workload was released for. `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
+the workload was released for. Releases are built with .NET SDK 10.0.405, workload set
+10.0.405.1 and Xcode 27.2, so that the app carries the current .NET runtime; see
+[docs/desktop-app.md](docs/desktop-app.md#macos-disk-image). `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
 tool run on an SDK that has only .NET 10.
 
 Releases tagged `app-mac-v<version>`, separate from the Windows ones, carry a signed and notarized
