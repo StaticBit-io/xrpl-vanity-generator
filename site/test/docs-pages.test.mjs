@@ -122,6 +122,18 @@ test('the desktop page says a copied seed stays out of clipboard history', () =>
   assert.doesNotMatch(textOf(desktop), /keep their own copy/);
 });
 
+test('every desktop page is headed for both systems, not Windows alone', () => {
+  for (const lang of ACTIVE_LANGS) {
+    const html = read(`../src${pathPrefix(lang)}/desktop/index.html`);
+    const head = textOf(/<h1>([\s\S]*?)<\/h1>/.exec(html)[1]);
+    assert.ok(!head.includes('Windows') || head.includes('macOS'), `${lang}: ${head}`);
+  }
+});
+
+test('the desktop page says how results are sealed on a Mac', () => {
+  assert.match(textOf(desktop), /On a Mac, results\.dat is sealed with a key kept in your login Keychain/);
+});
+
 test('the desktop page says StaticBit can scan a bare seed', () => {
   assert.doesNotMatch(textOf(desktop), /does not import/);
   assert.match(textOf(desktop), /StaticBit wallet can scan it too/);

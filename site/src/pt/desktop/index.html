@@ -8,7 +8,7 @@
 <body>
 <!--@chrome:header-->
 <main id="main" class="prose">
-<h1>Aplicativo para Windows</h1>
+<h1>Aplicativo para Windows e macOS</h1>
 <p class="lead">Busque um endereço personalizado, guarde os resultados criptografados e leve uma carteira para o celular.</p>
 
 <h2 id="get-it">Como obter</h2>
@@ -58,8 +58,9 @@
 
 <h2 id="seeds">Seeds</h2>
 <p>Uma seed controla a conta dela. Ela fica oculta em todo lugar até você mostrá-la, e se oculta de novo após 15 segundos ou quando você sai da página. Uma seed copiada é apagada da área de transferência após 30 segundos, a menos que você tenha copiado outra coisa antes. Os dois tempos podem ser mudados em Configurações.</p>
-<p>Uma seed copiada fica fora do histórico da área de transferência do Windows e da sincronização dela.</p>
-<p>Os resultados ficam em um arquivo, <code>results.dat</code>, criptografado com a API de proteção de dados do Windows (DPAPI). Só a conta do Windows que gravou o arquivo consegue lê-lo, então os resultados não passam para outra conta ou outro computador. Nenhuma seed aparece em um log, em uma notificação ou no menu da bandeja.</p>
+<p>Uma seed copiada fica fora do histórico da área de transferência do Windows e da sincronização dela. No Mac ela fica naquele Mac: a Área de Transferência Universal não a passa para seus outros dispositivos.</p>
+<p>No Windows, os resultados ficam em um arquivo, <code>results.dat</code>, criptografado com a API de proteção de dados do Windows (DPAPI). Só a conta do Windows que gravou o arquivo consegue lê-lo, então os resultados não passam para outra conta ou outro computador. Nenhuma seed aparece em um log, em uma notificação ou no menu da bandeja.</p>
+<p>No Mac, o <code>results.dat</code> é cifrado com uma chave guardada no seu chaveiro de login, então também lá só a sua conta naquele computador consegue lê-lo.</p>
 <p><strong>Apagar os dados do aplicativo apaga o <code>results.dat</code> e todas as seeds dele.</strong> Guarde antes as seeds que quiser manter.</p>
 
 <h2 id="qr">Leve uma carteira para o celular</h2>

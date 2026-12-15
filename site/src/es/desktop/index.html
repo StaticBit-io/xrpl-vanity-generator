@@ -58,8 +58,9 @@
 
 <h2 id="seeds">Semillas</h2>
 <p>Una semilla controla su cuenta. Está oculta en todas partes hasta que la muestras, y se vuelve a ocultar a los 15 segundos o al salir de la página. Una semilla copiada se borra del portapapeles a los 30 segundos, salvo que hayas copiado otra cosa antes. Puedes cambiar los dos tiempos en Ajustes.</p>
-<p>Una semilla copiada no entra en el historial del portapapeles de Windows ni en su sincronización.</p>
-<p>Los resultados se guardan en un archivo, <code>results.dat</code>, cifrado con la API de protección de datos de Windows (DPAPI). Solo la cuenta de Windows que escribió el archivo puede leerlo, así que los resultados no pasan a otra cuenta ni a otro ordenador. Ninguna semilla aparece en un registro, una notificación o el menú de la bandeja.</p>
+<p>Una semilla copiada no entra en el historial del portapapeles de Windows ni en su sincronización. En un Mac se queda en ese Mac: el Portapapeles universal no la pasa a tus otros dispositivos.</p>
+<p>En Windows, los resultados se guardan en un archivo, <code>results.dat</code>, cifrado con la API de protección de datos de Windows (DPAPI). Solo la cuenta de Windows que escribió el archivo puede leerlo, así que los resultados no pasan a otra cuenta ni a otro ordenador. Ninguna semilla aparece en un registro, una notificación o el menú de la bandeja.</p>
+<p>En un Mac, <code>results.dat</code> se cifra con una clave guardada en tu llavero de inicio de sesión, así que también allí solo tu cuenta en ese ordenador puede leerlo.</p>
 <p><strong>Al borrar los datos de la aplicación se elimina <code>results.dat</code>, con todas sus semillas.</strong> Guarda antes las semillas que quieras conservar.</p>
 
 <h2 id="qr">Pasa un monedero a tu teléfono</h2>
