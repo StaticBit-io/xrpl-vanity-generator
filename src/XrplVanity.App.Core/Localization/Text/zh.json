@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "通知",
   "Settings.NotificationsDesc": "每次匹配和搜索结束时提醒",
   "Settings.NotificationsDescUnavailable": "每次匹配和搜索结束时提醒 · 此系统不可用",
+  "Settings.KeepAwakeLabel": "保持电脑唤醒",
+  "Settings.KeepAwakeDesc": "搜索运行期间，电脑不会自动进入睡眠。合上笔记本电脑的盖子仍会使其睡眠。",
   "Settings.GpuDutyLabel": "显卡负载（立即生效）",
   "Settings.GpuDutyDesc": "与搜索页滑块和托盘菜单中的值相同",
   "Settings.StopAfterLabel": "N 个匹配后停止",

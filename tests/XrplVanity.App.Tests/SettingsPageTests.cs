@@ -14,7 +14,13 @@ public class SettingsPageTests : BunitContext
 {
     private readonly Localizer _localizer = new(null, CultureInfo.InvariantCulture);
 
-    public SettingsPageTests() => Services.AddSingleton(_localizer);
+    private readonly FakeKeepAwake _keepAwake = new();
+
+    public SettingsPageTests()
+    {
+        Services.AddSingleton(_localizer);
+        Services.AddSingleton<IKeepAwakeService>(_keepAwake);
+    }
 
     [Fact]
     public void Changing_A_Setting_Saves_It_Immediately()
@@ -35,6 +41,25 @@ public class SettingsPageTests : BunitContext
 
         cut.Find("button.forget-hints").Click();
         Assert.Empty(settings.Current.RateHints);
+
+        Assert.True(settings.Current.KeepAwakeWhileSearching);
+        cut.Find("input.keep-awake").Change(false);
+        Assert.False(settings.Current.KeepAwakeWhileSearching);
+    }
+
+    [Fact]
+    public void The_Keep_Awake_Switch_Is_Hidden_Where_The_Platform_Cannot_Keep_The_Computer_Awake()
+    {
+        _keepAwake.IsAvailable = false;
+        SearchViewModel vm = new(new MemorySettingsStore(), new MemoryResultStore(), new FakeNotifications(), () => Array.Empty<XrplVanity.Search.DeviceCatalogEntry>());
+        Services.AddSingleton(vm);
+        Services.AddSingleton(new TutorialService(vm, new MemoryResultStore()));
+        Services.AddSingleton<INotificationService>(new FakeNotifications());
+        Services.AddSingleton<IWindowService>(new NullWindowService());
+
+        IRenderedComponent<SettingsPage> cut = Render<SettingsPage>();
+
+        Assert.Empty(cut.FindAll("input.keep-awake"));
     }
 
     [Fact]

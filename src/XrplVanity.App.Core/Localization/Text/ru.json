@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Уведомления",
   "Settings.NotificationsDesc": "Уведомление о каждом совпадении и о конце поиска",
   "Settings.NotificationsDescUnavailable": "Уведомление о каждом совпадении и о конце поиска · в этой системе недоступно",
+  "Settings.KeepAwakeLabel": "Не давать компьютеру засыпать",
+  "Settings.KeepAwakeDesc": "Пока идёт поиск, компьютер не уходит в сон сам. Если закрыть крышку ноутбука, он всё равно уснёт.",
   "Settings.GpuDutyLabel": "Нагрузка на видеокарту (действует сразу)",
   "Settings.GpuDutyDesc": "То же значение, что у ползунка на странице поиска и в меню трея",
   "Settings.StopAfterLabel": "Остановиться после N совпадений",

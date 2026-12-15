@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Benachrichtigungen",
   "Settings.NotificationsDesc": "Bei jedem Treffer und am Ende einer Suche",
   "Settings.NotificationsDescUnavailable": "Bei jedem Treffer und am Ende einer Suche · auf diesem System nicht verfügbar",
+  "Settings.KeepAwakeLabel": "Computer wach halten",
+  "Settings.KeepAwakeDesc": "Während einer Suche geht der Computer nicht von selbst in den Ruhezustand. Das Zuklappen eines Laptops versetzt ihn trotzdem in den Ruhezustand.",
   "Settings.GpuDutyLabel": "GPU-Auslastung (gilt sofort)",
   "Settings.GpuDutyDesc": "Derselbe Wert wie beim Regler auf der Suchseite und im Menü des Infobereichs",
   "Settings.StopAfterLabel": "Nach N Treffern stoppen",

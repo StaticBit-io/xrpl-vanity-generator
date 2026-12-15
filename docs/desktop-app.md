@@ -153,6 +153,7 @@ Settings page, which is disabled while a search or a speed measurement is runnin
 | Language | The language of every screen, the tutorial, the tray menu and notifications. It changes at once and is remembered in `settings.json`. | The system language if the application has it, else English |
 | Close button | What the × in the title bar does: ask every time, minimise to tray, or exit. | Ask every time |
 | Notifications | A toast on a match and when a search finishes. Disabled, with a note, when the platform refuses registration. | On |
+| Keep the computer awake | While a search runs, the computer does not go to sleep on its own; the display still turns off on its usual schedule. On macOS a Foundation activity (`pmset -g assertions` lists it as PreventUserIdleSystemSleep, and it also keeps App Nap away), on Windows `SetThreadExecutionState(ES_SYSTEM_REQUIRED)` (`powercfg /requests` lists it under SYSTEM). Closing a laptop's lid, the Sleep command and the power button still put it to sleep; the search resumes on wake. | On |
 | GPU duty (applies immediately) | Share of the time the GPU runs, 25–100 %. The same value as the Search page's slider and the tray menu; a change reaches a running search at once. | 100 |
 | Stop after N matches | The session ends by itself once it has found this many. Blank or 0 searches until you press Stop. | blank |
 | Clear clipboard after copying a seed | Seconds before a copied seed is wiped, and only if the clipboard still holds it. Copying anything else in the meantime keeps the newer content. | 30 |
@@ -187,7 +188,7 @@ page prints the resolved path, and **Open folder** opens it):
 
 | File | Contents |
 | --- | --- |
-| `settings.json` | Pattern and target drafts, thread count, duty, match count limit, window size, close behaviour, notification flag, clipboard and reveal timeouts, whether the tutorial has been offered, and the last measured rate per device. Plain JSON, no secrets. |
+| `settings.json` | Pattern and target drafts, thread count, duty, match count limit, window size, close behaviour, notification and keep-awake flags, clipboard and reveal timeouts, whether the tutorial has been offered, and the last measured rate per device. Plain JSON, no secrets. |
 | `results.dat` | The stored results, including seeds. Encrypted with DPAPI (`ProtectedData.Protect`, `DataProtectionScope.CurrentUser`), so only the Windows account that wrote the file can read it. |
 
 `results.dat` is the only file the application writes that contains a seed. Nothing else
