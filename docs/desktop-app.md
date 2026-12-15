@@ -475,7 +475,7 @@ releases would stay as they are. The macOS release is never marked *latest*: the
 link points at `releases/latest` for the Windows ZIP.
 
 ```bash
-git tag app-mac-v1.1.0 && git push origin app-mac-v1.1.0
+git tag app-mac-v1.2.0 && git push origin app-mac-v1.2.0
 ```
 
 The run then waits for an approval of the `macos-release` environment (Actions → the run → Review
