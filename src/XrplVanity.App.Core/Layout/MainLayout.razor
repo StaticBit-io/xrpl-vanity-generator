@@ -7,9 +7,13 @@
 @inject TutorialService Tutorial
 @inject Localizer Localizer
 @inject IJSRuntime Js
+@inject AppCommands Commands
+@inject WindowChrome Chrome
+@inject NavigationManager Navigation
 
 <CascadingValue Value="Localizer.Text">
-<div class="shell">
+<CascadingValue Value="Commands" IsFixed="true">
+<div class="shell @Chrome.ShellClasses">
   <TutorialRegion Name="@TutorialRegions.Nav">
     <NavRail />
   </TutorialRegion>
@@ -18,17 +22,60 @@
 <TutorialOverlay />
 <ClosePrompt Visible="_askClose" OnChoice="OnCloseChoice" />
 </CascadingValue>
+</CascadingValue>
 
 @code {
     private bool _askClose;
     private volatile bool _disposed;
     private IJSObjectReference? _languageModule;
     private string? _appliedTag;
+    private IJSObjectReference? _shortcutsModule;
+    private DotNetObjectReference<MainLayout>? _shortcutsTarget;
+    private IDisposable? _toggleSearch;
+    private IDisposable? _openSettings;
 
     protected override void OnInitialized()
     {
         Window.CloseRequested += OnCloseRequested;
         Localizer.Changed += OnLanguageChanged;
+
+        // The shell's own handlers work from any page; the Search page narrows Start/Stop while
+        // one of its dialogs is open.
+        _toggleSearch = Commands.Register(AppCommand.ToggleSearch, () => !_askClose && Vm.CanToggle, () => InvokeAsync(Vm.Toggle));
+        _openSettings = Commands.Register(AppCommand.OpenSettings, () => !_askClose, () => InvokeAsync(() => Navigation.NavigateTo("settings")));
+    }
+
+    /// <summary>Called by the page's key listener (Windows); the menu bar calls the router directly.</summary>
+    [JSInvokable]
+    public void Run(string command)
+    {
+        if (!_disposed && Enum.TryParse(command, out AppCommand parsed))
+        {
+            Commands.Execute(parsed);
+        }
+    }
+
+    private async Task ListenForShortcutsAsync()
+    {
+        if (!Commands.KeysHandledInPage) return;
+
+        try
+        {
+            _shortcutsTarget = DotNetObjectReference.Create(this);
+            IJSObjectReference module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/XrplVanity.App.Core/js/shortcuts.js");
+            if (_disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            _shortcutsModule = module;
+            await module.InvokeVoidAsync("listen", _shortcutsTarget);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or InvalidOperationException or TaskCanceledException)
+        {
+            // Without the listener the buttons still do everything the keys would.
+        }
     }
 
     // Changed may come from any thread; a notification already in flight at teardown is dropped.
@@ -86,6 +133,7 @@
         await ApplyDocumentLanguageAsync();
         if (!firstRender) return;
 
+        await ListenForShortcutsAsync();
         bool offer = await Task.Run(Tutorial.ShouldOffer);
         if (offer && !_disposed)
         {
@@ -98,11 +146,30 @@
         _disposed = true;
         Window.CloseRequested -= OnCloseRequested;
         Localizer.Changed -= OnLanguageChanged;
+        _toggleSearch?.Dispose();
+        _openSettings?.Dispose();
     }
 
     public async ValueTask DisposeAsync()
     {
         Dispose();
+        if (_shortcutsModule is not null)
+        {
+            try
+            {
+                await _shortcutsModule.InvokeVoidAsync("stop");
+                await _shortcutsModule.DisposeAsync();
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException or InvalidOperationException or TaskCanceledException)
+            {
+                // The window is closing; the listener goes with it.
+            }
+
+            _shortcutsModule = null;
+        }
+
+        _shortcutsTarget?.Dispose();
+        _shortcutsTarget = null;
         if (_languageModule is null) return;
 
         try

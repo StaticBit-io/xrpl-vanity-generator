@@ -210,7 +210,7 @@
   "Settings.TutorialDesc": "Ein kurzer Rundgang durch eine echte Suche",
   "Settings.StartTutorial": "Einführung starten",
   "Settings.AboutTitle": "Über",
-  "Settings.AboutDescription": "XRPL Vanity {version} · Suchmodule für CUDA und OpenCL · Schriften Inter und Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · Suchmodule für CUDA und OpenCL · Schrift Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "Projekt auf GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit auf GitHub",
   "Tutorial.OfferTitle": "Kurze Einführung?",
@@ -258,5 +258,6 @@
   "Tray.Show": "Anzeigen",
   "Tray.Duty": "Auslastung",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Suche stoppen"
+  "Tray.StopSearch": "Suche stoppen",
+  "Menu.StartSearch": "Suche starten"
 }

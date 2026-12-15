@@ -108,6 +108,32 @@ The application has three pages:
 - **Settings** — everything in the table below. There is no Save button: each control
   writes to `settings.json` as it changes.
 
+### Keyboard shortcuts and window
+
+| Command | macOS | Windows | Same as |
+| --- | --- | --- | --- |
+| Start / stop the search | ⌘↩ | Ctrl+Enter | the Start or Stop button on the Search page |
+| Export results as TSV | ⌘E | Ctrl+E | the list's **Export TSV…** (or **Export selected…** when rows are ticked on History) |
+| Open Settings | ⌘, | Ctrl+, | the Settings entry in the rail |
+
+A shortcut does nothing when the button it stands for is greyed out or hidden behind a dialog, and
+each button's tooltip names its shortcut. Letters are matched by key position, so Ctrl+E works on
+any keyboard layout. Under the system's *reduce motion* setting nothing in the window animates.
+
+Text is set in the system face — SF Pro on macOS, Segoe UI Variable on Windows 11 (Segoe UI on
+Windows 10) — and addresses and seeds in SF Mono on macOS and Cascadia Code on Windows.
+
+On **macOS** the window has a unified title bar: the page runs up under the traffic lights, as in
+Safari or Notes. The menu bar carries the app's own commands — **Settings…** in the application
+menu, **Export TSV…** in File, a **Search** menu whose item reads Start search or Stop search —
+in the interface language, and none of the document commands (Duplicate, Move, Rename, Export
+As, Print) or the Format menu, which had nothing to act on. ⌘W closes the window, which quits
+the app (there is no tray); ⌘Q quits.
+
+On **Windows 11** the window paints Mica behind its title bar and the rail, and the page sits on
+it as a layer, the way Explorer and Settings look; the caption buttons, the drag area and the
+tray behaviour are unchanged. Windows 10 has no Mica and keeps the plain dark window.
+
 ### Tutorial
 
 On the first start of an empty installation the application offers a short walk through one real
@@ -131,7 +157,7 @@ Settings page, which is disabled while a search or a speed measurement is runnin
 | Rate hints | The last measured speed per device, used for the estimate before a run. **Forget rate hints** clears them. | — |
 | Data folder | Where `settings.json` and `results.dat` live, with **Open folder**. | — |
 | Tutorial | **Start tutorial** runs the first-run walk-through again on an empty practice workspace. Disabled while a search or a speed measurement is running. | — |
-| About | Version, search engines, font licences, and links to the project on GitHub, StaticBit on GitHub, X and staticbit.io. | — |
+| About | Version, search engines, font licence, and links to the project on GitHub, StaticBit on GitHub, X and staticbit.io. | — |
 
 Seeds are masked everywhere by default. A row reveals its seed only on request and hides
 it again after the configured timeout or when the page is left. Copying a seed puts it on
@@ -471,7 +497,6 @@ signed by the same team.
 
 | Asset | Version | Licence |
 | --- | --- | --- |
-| [Inter](https://github.com/rsms/inter/releases/tag/v4.1) (`Inter-Regular`, `Inter-Medium`, `Inter-SemiBold`) | v4.1 | SIL Open Font License 1.1 — `src/XrplVanity.App.Core/wwwroot/fonts/LICENSE-Inter.txt` |
 | [Cascadia Code](https://github.com/microsoft/cascadia-code/releases/tag/v2407.24) | v2407.24 | SIL Open Font License 1.1 — `src/XrplVanity.App.Core/wwwroot/fonts/LICENSE-CascadiaCode.txt` |
 | [Bootstrap](https://getbootstrap.com/) (`bootstrap.min.css` only) | 5.3.3 | MIT — `src/XrplVanity.App.Core/wwwroot/lib/bootstrap/LICENSE` |
 | [H.NotifyIcon.Maui](https://github.com/HavenDV/H.NotifyIcon) (tray icon and menu) | 2.4.1 | MIT |

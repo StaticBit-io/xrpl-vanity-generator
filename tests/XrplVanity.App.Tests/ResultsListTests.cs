@@ -519,4 +519,51 @@ public class ResultsListTests : BunitContext
         cut.FindAll("button.show-qr")[0].Click();
         Assert.NotNull(asked);
     }
+
+    [Fact]
+    public void The_Export_Shortcut_Exports_What_The_Button_Would()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".tsv");
+        _dialog.PathToReturn = path;
+        Core.Services.AppCommands commands = new(Core.Services.ShortcutStyle.Windows);
+        RegisterServices();
+        try
+        {
+            IRenderedComponent<ResultsList> cut = Render<ResultsList>(p => p
+                .AddCascadingValue(commands)
+                .Add(x => x.Items, new[] { R(1) }));
+
+            Assert.Equal("Export TSV… (Ctrl+E)", cut.Find("button.export").GetAttribute("title"));
+            Assert.True(commands.Execute(Core.Services.AppCommand.ExportResults));
+            cut.WaitForAssertion(() => Assert.True(File.Exists(path)));
+            Assert.Equal("rAddr1\tsEdSeed1\n", File.ReadAllText(path).Replace("\r\n", "\n"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void The_Export_Shortcut_Is_Off_Behind_A_Dialog_Locked_Or_Empty()
+    {
+        Core.Services.AppCommands commands = new(Core.Services.ShortcutStyle.Windows);
+        RegisterServices();
+        IRenderedComponent<ResultsList> cut = Render<ResultsList>(p => p
+            .AddCascadingValue(commands)
+            .Add(x => x.Items, Array.Empty<SessionResult>()));
+        Assert.False(commands.CanExecute(Core.Services.AppCommand.ExportResults));
+
+        cut.Render(p => p.Add(x => x.Items, new[] { R(1) }).Add(x => x.ShortcutsEnabled, false));
+        Assert.False(commands.CanExecute(Core.Services.AppCommand.ExportResults));
+
+        cut.Render(p => p.Add(x => x.ShortcutsEnabled, true).Add(x => x.SecretsLocked, true));
+        Assert.False(commands.CanExecute(Core.Services.AppCommand.ExportResults));
+
+        cut.Render(p => p.Add(x => x.SecretsLocked, false));
+        Assert.True(commands.CanExecute(Core.Services.AppCommand.ExportResults));
+
+        cut.Instance.Dispose();
+        Assert.False(commands.CanExecute(Core.Services.AppCommand.ExportResults));
+    }
 }

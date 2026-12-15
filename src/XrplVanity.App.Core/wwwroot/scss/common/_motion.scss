@@ -7,3 +7,15 @@
   .t { transition: none; }
   .breathe, .slide-in { animation: none; }
 }
+
+// The rules above name the shared animation classes; a component's own scoped stylesheet can
+// carry a transition of its own (the device rows' hover, say). Under reduce, every transition and
+// animation in the window ends at once, whichever file declared it.
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

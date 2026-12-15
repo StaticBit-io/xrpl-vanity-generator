@@ -1,0 +1,21 @@
+// The native window around the page. MainLayout puts these classes on .shell from the host's
+// WindowChrome; a host that registers none (or a unit test) gets an ordinary opaque window.
+
+// macOS: the page runs up under a transparent, title-less title bar, as Safari and Notes do. The
+// traffic lights sit over the top of the rail, so the rail starts below them; the page's own
+// header is clear of them already (the rail is wider than the gap they leave).
+.shell.chrome-overlay .rail { padding-top: 40px; }
+
+// Windows 11: the window paints Mica. The page leaves it showing under the title bar and the rail,
+// and draws the content column as a layer on top, the way Explorer and Settings do. :has() lets
+// the shell clear the page background it does not own; !important outranks the inline colour
+// index.html paints before the first render.
+html:has(.shell.chrome-mica),
+html:has(.shell.chrome-mica) body { background: transparent !important; }
+.shell.chrome-mica .rail { border-right: 0; }
+.shell.chrome-mica .content {
+  background: var(--bg);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-top-left-radius: 8px;
+}

@@ -65,6 +65,7 @@ public sealed class MacWindowService : IWindowService
         void OnActivated(object? sender, EventArgs e)
         {
             window.Activated -= OnActivated;
+            UnifyTitleBar(window);
             _ = RestoreSizeAsync();
         }
 
@@ -78,6 +79,8 @@ public sealed class MacWindowService : IWindowService
             window.SizeChanged += OnSizeChanged;
         }
 
+        // As early as the scene exists, so the window never shows a title bar it then loses.
+        window.Created += (_, _) => UnifyTitleBar(window);
         window.Activated += OnActivated;
         window.Destroying += (_, _) => Exit();
 
@@ -87,6 +90,23 @@ public sealed class MacWindowService : IWindowService
         {
             notifications.Activated += ShowWindow;
         }
+    }
+
+    /// <summary>
+    /// A unified, title-less window as Safari and Notes have: the page runs up under the traffic
+    /// lights and the window title is not drawn (the page's own header names the app). The title
+    /// stays set for the Window menu, Mission Control and VoiceOver. The page makes room for the
+    /// traffic lights from WindowChrome.TitleBarOverlay.
+    /// </summary>
+    private static void UnifyTitleBar(Window window)
+    {
+        if (window.Handler?.PlatformView is not UIWindow { WindowScene: { Titlebar: { } titlebar } })
+        {
+            return;
+        }
+
+        titlebar.TitleVisibility = UITitlebarTitleVisibility.Hidden;
+        titlebar.Toolbar = null;
     }
 
     private static void RequestFrame(Window window, double width, double height)

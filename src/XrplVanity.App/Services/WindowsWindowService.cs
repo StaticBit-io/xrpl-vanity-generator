@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
 using XrplVanity.App.Core.Services;
@@ -52,6 +53,25 @@ public sealed class WindowsWindowService : IWindowService, IDisposable
 
     public event Action? CloseRequested;
 
+    /// <summary>
+    /// True on Windows 11, where the window can paint Mica. Windows 10 has no Mica: the window keeps
+    /// its opaque background and the page draws its own, as before. Read once, before the WebView
+    /// exists, because the page's transparency is decided from it (MauiProgram).
+    /// </summary>
+    public static bool MicaSupported { get; } = DetectMica();
+
+    private static bool DetectMica()
+    {
+        try
+        {
+            return MicaController.IsSupported();
+        }
+        catch (Exception ex) when (ex is COMException or TypeLoadException or EntryPointNotFoundException or DllNotFoundException)
+        {
+            return false;
+        }
+    }
+
     public string DataFolder => FileSystem.AppDataDirectory;
 
     /// <summary>The window handle, for APIs that need an owner (the file picker).</summary>
@@ -90,9 +110,44 @@ public sealed class WindowsWindowService : IWindowService, IDisposable
             workArea.Y + Math.Max(0, (workArea.Height - height) / 2)));
 
         InstallMinimumSizeHook();
+        ApplyBackdrop(window);
 
         _appWindow.Closing += OnAppWindowClosing;
         _appWindow.Changed += OnAppWindowChanged;
+    }
+
+    /// <summary>
+    /// Windows 11: Mica behind the whole window, the way Explorer and Settings look. MAUI already
+    /// extends its content into the title bar and keeps the caption buttons and the drag area; what
+    /// stops the backdrop from showing is the opaque fill of the views above it, so those are
+    /// cleared. The page (WindowChrome.Mica) leaves the title strip and the rail transparent and
+    /// draws the content column as a layer. A failure here leaves the opaque window as it was.
+    /// </summary>
+    private static void ApplyBackdrop(Microsoft.UI.Xaml.Window window)
+    {
+        if (!MicaSupported)
+        {
+            return;
+        }
+
+        try
+        {
+            window.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop { Kind = MicaKind.Base };
+            Microsoft.UI.Xaml.Media.SolidColorBrush clear = new(Microsoft.UI.Colors.Transparent);
+            switch (window.Content)
+            {
+                case Microsoft.UI.Xaml.Controls.Panel panel:
+                    panel.Background = clear;
+                    break;
+                case Microsoft.UI.Xaml.Controls.Control control:
+                    control.Background = clear;
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException)
+        {
+            // No backdrop: the window stays as it was before Mica, which is still a working window.
+        }
     }
 
     public void ShowWindow()

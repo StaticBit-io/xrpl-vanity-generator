@@ -352,4 +352,20 @@ public class SearchPageTests : BunitContext
 
         Assert.NotEmpty(cut.FindAll(".qr-box"));
     }
+
+    [Fact]
+    public void Start_Shows_Its_Shortcut_And_A_Dialog_Turns_The_Shortcut_Off()
+    {
+        SearchViewModel vm = Register();
+        AppCommands commands = new(ShortcutStyle.Mac);
+        vm.AddPattern("ab", XrplVanity.Core.MatchPosition.Starts, false);
+        IRenderedComponent<SearchPage> cut = Render<SearchPage>(p => p.AddCascadingValue(commands));
+
+        Assert.Equal("Start (⌘↩)", cut.Find("button.start").GetAttribute("title"));
+        Assert.Equal(vm.CanToggle, commands.CanExecute(AppCommand.ToggleSearch));
+
+        // The clear dialog makes the page inert; the shortcut goes with it.
+        cut.Find(".clear-patterns").Click();
+        Assert.False(commands.CanExecute(AppCommand.ToggleSearch));
+    }
 }
