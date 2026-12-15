@@ -195,12 +195,14 @@ public class MainLayoutTests : BunitContext
         (SearchViewModel vm, FakeWindowService _) = Register();
         // Already offered, so the offer card (which holds the shortcut) cannot appear mid-test.
         vm.SaveSettings(s => s with { TutorialOffered = true });
-        Render<MainLayout>();
+        IRenderedComponent<MainLayout> cut = Render<MainLayout>();
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
 
         Assert.True(_commands.Execute(AppCommand.OpenSettings));
 
-        Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal);
+        // The command navigates through the renderer's dispatcher, which may still be busy with the
+        // layout's own startup work, so the move can land a moment after Execute returns.
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -216,7 +218,7 @@ public class MainLayoutTests : BunitContext
         cut.Instance.Run("OpenSettings");
         cut.Instance.Run("NoSuchCommand");
 
-        Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.EndsWith("/settings", navigation.Uri, StringComparison.Ordinal));
     }
 
     [Fact]
