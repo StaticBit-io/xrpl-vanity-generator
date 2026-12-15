@@ -34,7 +34,8 @@ jobs:
   # API key). Environment variables, not secret: MACOS_CODESIGN_IDENTITY, NOTARY_KEY_ID,
   # NOTARY_ISSUER_ID.
   macos:
-    runs-on: macos-26
+    # The Xcode 27 image (macOS 27): the current Mac Catalyst workload is built for Xcode 27.2.
+    runs-on: xcode-27
     timeout-minutes: 60
     # Only a tag push asks for macos-release. A manual run uses macos-build, an environment with no
     # secrets, instead of failing on macos-release's tag-only deployment rule.
@@ -75,36 +76,53 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
 
-      # The toolchain is pinned, not "latest", so a release builds with what was tested: SDK 10.0.203
-      # with workload set 10.0.204.1 (Mac Catalyst 26.4) and Xcode 26.6, the combination that builds,
-      # signs and notarizes the DMG. "Latest" resolved SDK 10.0.405 with the older Mac Catalyst 26.0.
-      # The global.json exists only on the runner and decides which installed SDK dotnet uses.
+      # The toolchain is pinned so a release builds with what was tested, and moves as one piece:
+      # SDK 10.0.405 with workload set 10.0.405.1 (Mac Catalyst 27.2, .NET runtime 10.0.16) and Xcode
+      # 27.2, the Xcode that workload is built for. The .NET runtime the app carries comes from the
+      # workload set, so an older set ships an older runtime: the step after the build compares it
+      # with the current .NET release. To update, raise the SDK, the workload set and, if the workload
+      # asks for it, the Xcode together. The global.json exists only on the runner and decides which
+      # installed SDK dotnet uses.
       - name: Pin the .NET SDK
-        run: echo '{"sdk":{"version":"10.0.203","rollForward":"disable"}}' > global.json
+        run: echo '{"sdk":{"version":"10.0.405","rollForward":"disable"}}' > global.json
 
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
 
-      # The maccatalyst workload pins the Xcode it was released with (26.4) and refuses newer ones, so
-      # the build is told to skip that check. Xcode 26.6 is the one the pinned toolchain is known to
-      # build with; a runner without it fails here rather than later with a less obvious error.
-      # On the runner Xcode_26.6.0.app is a link to Xcode_26.6.app. Selected through the link, actool
-      # cannot locate SDKs/MacOSX.sdk and the build fails, so the real path is selected.
+      # Selected by its real path: on the macOS images Xcode_<v>.0.app is a link, and through the
+      # link actool cannot locate SDKs/MacOSX.sdk.
       - name: Select Xcode
         run: |
-          ls -d /Applications/Xcode*.app
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
           xcodebuild -version
           xcodebuild -version -sdk macosx Path
-      - run: dotnet workload install maui-maccatalyst --version 10.0.204.1
+      - run: dotnet workload install maui-maccatalyst --version 10.0.405.1
       - run: dotnet --version && dotnet workload list
 
       # No secret in this step's reach: see the comment above the job.
       - name: Build the app
-        env:
-          VANITY_SKIP_XCODE_CHECK: 1
         run: ./app/build-macos.sh build artifacts
+
+      # A self-contained app is only as patched as the runtime inside it. Behind the current .NET
+      # release, a tag push fails: raise the toolchain above first. A manual run only warns.
+      - name: The app carries the current .NET runtime
+        shell: bash
+        run: |
+          corelib="artifacts/XRPL Vanity.app/Contents/MonoBundle/.xamarin/maccatalyst-arm64/System.Private.CoreLib.dll"
+          [ -f "$corelib" ] || { echo "::error::No System.Private.CoreLib.dll in the app"; exit 1; }
+          # The runtime's informational version, e.g. 10.0.16+<commit> or 10.0.16-servicing.<n>+<commit>.
+          carried="$(python3 -c 'import re,sys; m=re.search(rb"(\d+\.\d+\.\d+)(?:-[\w.]+)?\+[0-9a-f]{20,}", open(sys.argv[1],"rb").read()); print(m.group(1).decode() if m else "")' "$corelib")"
+          [ -n "$carried" ] || { echo "::error::No runtime version found in System.Private.CoreLib.dll"; exit 1; }
+          current="$(curl -fsSL https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest-runtime"])')"
+          echo "The app carries .NET $carried; the current .NET 10 runtime is $current."
+          if [ "$carried" != "$current" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::The app would ship .NET $carried, behind $current: raise the pinned SDK and workload set"
+              exit 1
+            fi
+            echo "::warning::The app carries .NET $carried, behind $current"
+          fi
 
       - name: Import the signing identity
         id: signing

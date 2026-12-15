@@ -17,6 +17,8 @@ public static class SettingsText
     public static readonly TextId NotificationsLabel = Id();
     public static readonly TextId NotificationsDesc = Id();
     public static readonly TextId NotificationsDescUnavailable = Id();
+    public static readonly TextId KeepAwakeLabel = Id();
+    public static readonly TextId KeepAwakeDesc = Id();
     public static readonly TextId GpuDutyLabel = Id();
     public static readonly TextId GpuDutyDesc = Id();
     public static readonly TextId StopAfterLabel = Id();

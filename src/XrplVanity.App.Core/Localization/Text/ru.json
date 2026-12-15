@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "замерить скорость",
   "Devices.Measuring": "замеряем…",
   "Devices.RefreshDevices": "Обновить список устройств",
-  "Devices.NoGpuFound": "Драйвер CUDA или платформа OpenCL не найдены, поиск идёт на процессоре.",
+  "Devices.NoGpuFound": "Драйвер CUDA, платформа OpenCL или устройство Metal не найдены, поиск идёт на процессоре.",
   "Devices.CpuTag": "[ЦП]",
   "Devices.Threads": { "one": "{count} поток", "few": "{count} потока", "many": "{count} потоков", "other": "{count} потока" },
   "Devices.DutyTitle": "Нагрузка на видеокарту",
@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Уведомления",
   "Settings.NotificationsDesc": "Уведомление о каждом совпадении и о конце поиска",
   "Settings.NotificationsDescUnavailable": "Уведомление о каждом совпадении и о конце поиска · в этой системе недоступно",
+  "Settings.KeepAwakeLabel": "Не давать компьютеру засыпать",
+  "Settings.KeepAwakeDesc": "Пока идёт поиск, компьютер не уходит в сон сам. Если закрыть крышку ноутбука, он всё равно уснёт.",
   "Settings.GpuDutyLabel": "Нагрузка на видеокарту (действует сразу)",
   "Settings.GpuDutyDesc": "То же значение, что у ползунка на странице поиска и в меню трея",
   "Settings.StopAfterLabel": "Остановиться после N совпадений",
@@ -210,7 +212,7 @@
   "Settings.TutorialDesc": "Короткий проход по одному настоящему поиску",
   "Settings.StartTutorial": "Начать обучение",
   "Settings.AboutTitle": "О программе",
-  "Settings.AboutDescription": "XRPL Vanity {version} · движки поиска CUDA и OpenCL · шрифты Inter и Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · движки поиска CUDA и OpenCL · шрифт Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "Проект на GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit на GitHub",
   "Tutorial.OfferTitle": "Пройти короткое обучение?",
@@ -258,5 +260,6 @@
   "Tray.Show": "Показать",
   "Tray.Duty": "Нагрузка",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Остановить поиск"
+  "Tray.StopSearch": "Остановить поиск",
+  "Menu.StartSearch": "Начать поиск"
 }

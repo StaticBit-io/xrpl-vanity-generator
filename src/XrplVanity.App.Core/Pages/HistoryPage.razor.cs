@@ -20,10 +20,24 @@ public partial class HistoryPage
     /// <summary>The file the storage note names; it is a name on disk, not copy.</summary>
     private const string StorageFileName = "results.dat";
 
+    private IDisposable? _toggleSearch;
+
+    /// <summary>The shell's command router; null when the page is rendered without the shell.</summary>
+    [Microsoft.AspNetCore.Components.CascadingParameter] public Services.AppCommands? Commands { get; set; }
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
         Reload();
+
+        // The page behind the delete-confirm and QR dialogs is inert, and so is the Start/Stop shortcut.
+        _toggleSearch = Commands?.Block(Services.AppCommand.ToggleSearch, () => _pending is not null || _qrRows is not null);
+    }
+
+    public override void Dispose()
+    {
+        _toggleSearch?.Dispose();
+        base.Dispose();
     }
 
     /// <summary>

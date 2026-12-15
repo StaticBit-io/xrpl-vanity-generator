@@ -7,9 +7,9 @@ namespace XrplVanity.Gpu;
 /// <summary>
 /// Installs the single <see cref="DllImportResolver"/> allowed per assembly for
 /// <c>XrplVanity.Gpu</c>. <see cref="NativeLibrary.SetDllImportResolver"/> throws if called
-/// twice on the same assembly, and both <c>CudaDriver</c> ("cuda") and
-/// <c>XrplVanity.Gpu.OpenCl.OpenClNative</c> ("opencl") need one, so both route through here
-/// instead of registering their own.
+/// twice on the same assembly, and <c>CudaDriver</c> ("cuda"),
+/// <c>XrplVanity.Gpu.OpenCl.OpenClNative</c> ("opencl") and <c>XrplVanity.Gpu.Metal.ObjC</c>
+/// ("objc", "metal") all need one, so they route through here instead of registering their own.
 /// </summary>
 internal static class NativeLibraries
 {
@@ -30,12 +30,16 @@ internal static class NativeLibraries
         }
     }
 
+    private static bool IsApple => OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst();
+
     private static IntPtr Resolve(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         string? native = libraryName switch
         {
             "cuda" => OperatingSystem.IsWindows() ? "nvcuda.dll" : "libcuda.so.1",
             "opencl" => OperatingSystem.IsWindows() ? "OpenCL.dll" : "libOpenCL.so.1",
+            "objc" when IsApple => "/usr/lib/libobjc.A.dylib",
+            "metal" when IsApple => "/System/Library/Frameworks/Metal.framework/Metal",
             _ => null,
         };
 

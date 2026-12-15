@@ -237,6 +237,25 @@ public sealed class SearchViewModel : IDisposable
 
     public bool CanStart => State == SearchState.Idle && !IsCalibrating && StartBlockedReason is null;
 
+    /// <summary>
+    /// Whether the Start/Stop button that is showing now is enabled: Start while idle and startable,
+    /// Stop while a run is starting or searching. The keyboard shortcut and the menu item follow it.
+    /// </summary>
+    public bool CanToggle => State == SearchState.Idle ? CanStart : State != SearchState.Stopping;
+
+    /// <summary>Presses whichever of Start and Stop is showing.</summary>
+    public void Toggle()
+    {
+        if (State == SearchState.Idle)
+        {
+            if (CanStart) Start();
+        }
+        else
+        {
+            Stop();
+        }
+    }
+
     /// <summary>How long <see cref="MeasureSpeed"/> lets a target run once it has reported its first candidate; shortened by tests.</summary>
     internal TimeSpan CalibrationDuration { get; set; } = TimeSpan.FromSeconds(3);
 
@@ -814,22 +833,34 @@ public sealed class SearchViewModel : IDisposable
     }
 
     /// <summary>
-    /// Arms the calibration's stop-after-<see cref="CalibrationDuration"/> countdown on the first
-    /// progress snapshot in which any target reports a candidate — device opening and an OpenCL
-    /// program build happen before that and must not eat into the measured window. Runs on the
-    /// session's ticker thread; <see cref="Interlocked.Exchange(ref int, int)"/> makes the "arm
-    /// once" check safe against the tick that follows arriving before the delay task is scheduled.
+    /// Arms the calibration's stop-after-<see cref="CalibrationDuration"/> countdown once every
+    /// target is under way (see <see cref="CalibrationWindowCanStart"/>): device opening, an OpenCL
+    /// program build or a cold Metal compile happen before a device's first candidate and must not
+    /// eat into its measured window. Runs on the session's ticker thread;
+    /// <see cref="Interlocked.Exchange(ref int, int)"/> makes the "arm once" check safe against the
+    /// tick that follows arriving before the delay task is scheduled.
     /// </summary>
     private void OnCalibrationProgress(SearchProgress progress)
     {
         if (Volatile.Read(ref _calibrationStopArmed) != 0) return;
-        if (!progress.Targets.Any(t => t.Candidates > 0)) return;
+        if (!CalibrationWindowCanStart(progress.Targets)) return;
         if (Interlocked.Exchange(ref _calibrationStopArmed, 1) != 0) return;
 
         SearchSession? session = _calibrationSession;
         if (session is null) return;
         _ = StopSessionAfterAsync(session, CalibrationDuration);
     }
+
+    /// <summary>
+    /// True once every target has reported a candidate or has ended (failed or finished), and at
+    /// least one has reported. Starting the countdown at the first target's first candidate let the
+    /// CPU, which starts at once, close the window before a GPU that was still compiling its kernel
+    /// had finished a launch, so the GPU got no rate. A target that never gets going is bounded by
+    /// <see cref="CalibrationHardCap"/>, not by this.
+    /// </summary>
+    internal static bool CalibrationWindowCanStart(IReadOnlyList<TargetProgress> targets) =>
+        targets.Any(t => t.Candidates > 0)
+        && targets.All(t => t.Candidates > 0 || t.State is TargetState.Failed or TargetState.Finished);
 
     /// <summary>
     /// A background <see cref="Task.Delay(TimeSpan)"/> rather than a <see cref="System.Threading.Timer"/>:

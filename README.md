@@ -72,11 +72,11 @@ rather than searched for.
 | `--threads N` | `ProcessorCount` | number of worker threads (CPU path only; ignored with `--gpu`) |
 | `--out FILE` | — | append matches to a file as well as stdout |
 | `--count N` | — | stop after N matches (otherwise run until interrupted, e.g. Ctrl+C) |
-| `--gpu` | off | search on the GPU (CUDA preferred, then OpenCL; every GPU hit is re-verified by the CPU before it is printed) |
-| `--backend NAME` | — | force the GPU backend: `cuda` or `opencl` (case-insensitive; implies `--gpu`; combine with `--device` to pick a specific one) |
+| `--gpu` | off | search on the GPU (CUDA preferred, then OpenCL, then Metal; every GPU hit is re-verified by the CPU before it is printed) |
+| `--backend NAME` | — | force the GPU backend: `cuda`, `opencl` or `metal` (case-insensitive; implies `--gpu`; combine with `--device` to pick a specific one) |
 | `--device N` | — | pick a device by index: within the chosen `--backend`, or (without `--backend`) into the flat list `--list-devices` prints (implies `--gpu`) |
 | `--list-devices` | — | list every device from every backend, one per line, and exit (`0` if any device was found, `2` otherwise) |
-| `--gpu-devices SPEC` | — | run on several devices at once: `all`, `cuda`, `opencl`, or a comma-separated list of `backend:index` / `--list-devices` indices (implies `--gpu`; not combinable with `--backend`/`--device`) |
+| `--gpu-devices SPEC` | — | run on several devices at once: `all`, `cuda`, `opencl`, `metal`, or a comma-separated list of `backend:index` / `--list-devices` indices (implies `--gpu`; not combinable with `--backend`/`--device`) |
 | `--gpu-duty N` | `100` | keep the GPU busy about N% of the time (1–100): after each launch the search pauses for `launch time × (100 − N) / N`, leaving the card to other applications in between; throughput scales with N |
 
 XRPL addresses use the base58 alphabet
@@ -178,11 +178,12 @@ where `T` is the device's own search time — opening the device and compiling i
 program are outside it. Without a usable GPU device `--gpu` exits with code 2
 rather than silently using the CPU.
 
-## GPU backends (CUDA and OpenCL)
+## GPU backends (CUDA, OpenCL and Metal)
 
-Two backends implement the same kernel source: CUDA (NVIDIA only, the
-longest-verified path) and OpenCL. `--gpu` without `--backend` opens the
-first usable device in preference order — CUDA, then OpenCL. CUDA is tried
+Three backends implement the same kernel source: CUDA (NVIDIA only, the
+longest-verified path), OpenCL, and Metal (macOS, Apple GPUs). `--gpu` without
+`--backend` opens the first usable device in preference order — CUDA, then
+OpenCL, then Metal (on a Mac only Metal exists, so `--gpu` picks the Apple GPU). CUDA is tried
 first because its program ships precompiled (PTX, no run-time compilation
 and no dependence on the vendor's OpenCL compiler — a cold OpenCL compile
 takes 30–40 s on the reference card). On the reference RTX 5070 Ti, the two
@@ -198,6 +199,26 @@ second, and the driver's on-disk cache makes subsequent runs fast. The
 OpenCL backend has been validated on NVIDIA's OpenCL implementation
 (Windows) and on pocl 5.0 (Linux, CPU). AMD and Intel implementations are
 expected to work (OpenCL C 1.2 is a portable standard) but remain untested.
+
+### Metal (macOS)
+
+On a Mac the GPU backend is Metal, called from .NET through the Objective-C runtime
+(no native library to build or sign), so the CLI and the Mac Catalyst app share it. The
+kernel body is the one CUDA and OpenCL run, compiled at run time after
+`gpu/kernels/metal_shim.h`; `MetalKernelSource` makes two mechanical changes Metal
+Shading Language requires (an explicit `thread` address space on private pointers, and
+a generated `kernel` entry point per kernel binding its parameters to `[[buffer(i)]]`
+in order) and swaps in `fe_mul` / `fe_sqr` from `gpu/kernels/metal_field.h`: 32-bit
+`mulhi` limb products instead of the body's 64-bit column sums, since Apple GPUs have
+no 64-bit integer unit. Every other device function is kept out of line
+(`noinline`): inlined, Apple's GPU compiler miscompiles the point arithmetic on an M3
+(live field elements read back as zero), the likely cause of Apple's OpenCL deriving
+every key wrong. The first open compiles for a few seconds; macOS caches the result.
+
+On an Apple M3 (10-core GPU, Release build) the CLI searches ~1.1M candidates/s on
+Metal (up to ~1.4M/s on a cool machine) against ~190k/s on the 8 CPU cores (about 6×), and
+every GPU test, including the million-key comparison with the CPU reference, passes
+with `XRPL_VANITY_REQUIRE_BACKENDS=metal`.
 
 ### Multiple devices
 
@@ -277,11 +298,12 @@ and embedded into the `XrplVanity.Gpu` assembly as a resource, so a plain
 needed at run time, to load and execute the embedded PTX. The OpenCL side
 needs no build step (the body and shim are embedded as text and compiled by
 the vendor driver at run time). After ANY change to `xrpl_vanity_body.h` —
-or either shim — run `python gpu/build-ptx.py` and commit the body and the
+or the CUDA or OpenCL shim — run `python gpu/build-ptx.py` and commit the body and the
 regenerated PTX together; otherwise the CUDA and OpenCL backends stop
-agreeing.
+agreeing. The Metal backend reads the body as text and needs no step, but its
+splice (`MetalBackendTests`) expects `fe_mul` and `fe_sqr` to keep their form.
 
-GPU tests (`tests/XrplVanity.Tests/Gpu`) are parameterized over both
+GPU tests (`tests/XrplVanity.Tests/Gpu`) are parameterized over all three
 backends and skip automatically, per backend, when that backend has no
 usable device, or (CUDA) when the device is older than compute_75.
 
@@ -421,7 +443,9 @@ open "src/XrplVanity.App/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/XRPL Va
 ```
 
 Add `-p:ValidateXcodeVersion=false` when the installed Xcode is newer than the one
-the workload was released for. `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
+the workload was released for. Releases are built with .NET SDK 10.0.405, workload set
+10.0.405.1 and Xcode 27.2, so that the app carries the current .NET runtime; see
+[docs/desktop-app.md](docs/desktop-app.md#macos-disk-image). `DOTNET_ROLL_FORWARD` lets DartSassBuilder's net8.0
 tool run on an SDK that has only .NET 10.
 
 Releases tagged `app-mac-v<version>`, separate from the Windows ones, carry a signed and notarized
@@ -430,13 +454,17 @@ Releases tagged `app-mac-v<version>`, separate from the Windows ones, carry a si
 
 Differences from Windows:
 
-- The search runs on the CPU only. Apple's OpenCL is not offered: on an Apple M3 it
-  derives wrong keys (every address in `GpuPipelineTests` differed from the CPU
-  reference), so it is left out rather than producing results no seed can open.
+- The GPU is reached through Metal (see [Metal (macOS)](#metal-macos)): the device card
+  lists the Apple GPU with the same controls as a CUDA or OpenCL device, about 6 times
+  the CPU rate on an M3. Apple's OpenCL is not offered: on an Apple M3 it derives wrong
+  keys (every address in `GpuPipelineTests` differed from the CPU reference).
 - Seeds are sealed with AES-256-GCM under a key kept in the login Keychain
   (service `io.staticbit.vanity`), in `~/Library/Application Support/io.staticbit.vanity`.
   A locally rebuilt, unsigned app is asked once whether it may read that key.
 - There is no tray: closing the window stops the search, clears a copied seed and quits.
+- The menu bar holds the app's commands — Settings… (⌘,), Export TSV… (⇧⌘E), Search ›
+  Start/Stop (⌘↩) — and the window has a unified title bar. On Windows the same commands
+  are Ctrl+, / Ctrl+E / Ctrl+Enter, and Windows 11 draws the window on Mica.
 - Export asks for a folder; the file goes there under the suggested name, never over
   an existing file.
 

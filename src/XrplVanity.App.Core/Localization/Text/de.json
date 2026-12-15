@@ -103,7 +103,7 @@
   "Devices.MeasureSpeed": "Geschwindigkeit messen",
   "Devices.Measuring": "misst…",
   "Devices.RefreshDevices": "Geräte neu suchen",
-  "Devices.NoGpuFound": "Kein CUDA-Treiber und keine OpenCL-Plattform gefunden, die Suche läuft auf dem Prozessor.",
+  "Devices.NoGpuFound": "Kein CUDA-Treiber, keine OpenCL-Plattform und kein Metal-Gerät gefunden, die Suche läuft auf dem Prozessor.",
   "Devices.CpuTag": "[Prozessor]",
   "Devices.Threads": { "one": "{count} Thread", "other": "{count} Threads" },
   "Devices.DutyTitle": "GPU-Auslastung",
@@ -191,6 +191,8 @@
   "Settings.NotificationsLabel": "Benachrichtigungen",
   "Settings.NotificationsDesc": "Bei jedem Treffer und am Ende einer Suche",
   "Settings.NotificationsDescUnavailable": "Bei jedem Treffer und am Ende einer Suche · auf diesem System nicht verfügbar",
+  "Settings.KeepAwakeLabel": "Computer wach halten",
+  "Settings.KeepAwakeDesc": "Während einer Suche geht der Computer nicht von selbst in den Ruhezustand. Das Zuklappen eines Laptops versetzt ihn trotzdem in den Ruhezustand.",
   "Settings.GpuDutyLabel": "GPU-Auslastung (gilt sofort)",
   "Settings.GpuDutyDesc": "Derselbe Wert wie beim Regler auf der Suchseite und im Menü des Infobereichs",
   "Settings.StopAfterLabel": "Nach N Treffern stoppen",
@@ -210,7 +212,7 @@
   "Settings.TutorialDesc": "Ein kurzer Rundgang durch eine echte Suche",
   "Settings.StartTutorial": "Einführung starten",
   "Settings.AboutTitle": "Über",
-  "Settings.AboutDescription": "XRPL Vanity {version} · Suchmodule für CUDA und OpenCL · Schriften Inter und Cascadia Code, SIL Open Font License 1.1",
+  "Settings.AboutDescription": "XRPL Vanity {version} · Suchmodule für CUDA und OpenCL · Schrift Cascadia Code, SIL Open Font License 1.1",
   "Settings.ProjectOnGitHub": "Projekt auf GitHub",
   "Settings.StaticBitOnGitHub": "StaticBit auf GitHub",
   "Tutorial.OfferTitle": "Kurze Einführung?",
@@ -258,5 +260,6 @@
   "Tray.Show": "Anzeigen",
   "Tray.Duty": "Auslastung",
   "Tray.DutyStep": "{percent} %",
-  "Tray.StopSearch": "Suche stoppen"
+  "Tray.StopSearch": "Suche stoppen",
+  "Menu.StartSearch": "Suche starten"
 }

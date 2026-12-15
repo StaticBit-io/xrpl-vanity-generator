@@ -1,14 +1,18 @@
 using System;
 using System.Collections.Generic;
 using XrplVanity.Gpu.Cuda;
+using XrplVanity.Gpu.Metal;
 using XrplVanity.Gpu.OpenCl;
 
 namespace XrplVanity.Gpu;
 
 public static class GpuBackends
 {
-    /// <summary>Preference order: CUDA first (verified, fastest on NVIDIA), then OpenCL.</summary>
-    public static IReadOnlyList<IGpuBackend> All { get; } = new IGpuBackend[] { new CudaBackend(), new OpenClBackend() };
+    /// <summary>
+    /// Preference order: CUDA first (verified, fastest on NVIDIA), then OpenCL, then Metal. Each
+    /// enumerates nothing where it does not exist: CUDA and OpenCL on macOS, Metal elsewhere.
+    /// </summary>
+    public static IReadOnlyList<IGpuBackend> All { get; } = new IGpuBackend[] { new CudaBackend(), new OpenClBackend(), new MetalBackend() };
 
     public static bool TryOpenFirst(out IGpuDevice? device, out string reason) => TryOpenFirst(All, out device, out reason);
 
@@ -42,7 +46,7 @@ public static class GpuBackends
                     reason = string.Empty;
                     return true;
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException or CudaException or OpenClException)
+                catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException or CudaException or OpenClException or MetalException)
                 {
                     reasons.Add($"{backend.Name}: {ex.Message}");
                 }
@@ -78,7 +82,7 @@ public static class GpuBackends
         if (backend is null)
         {
             device = null;
-            reason = $"unknown backend '{backendName}' (known: cuda, opencl)";
+            reason = $"unknown backend '{backendName}' (known: cuda, opencl, metal)";
             return false;
         }
 
@@ -88,7 +92,7 @@ public static class GpuBackends
             reason = string.Empty;
             return true;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException or CudaException or OpenClException)
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentOutOfRangeException or CudaException or OpenClException or MetalException)
         {
             device = null;
             reason = ex.Message;
