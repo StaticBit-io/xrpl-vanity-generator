@@ -420,7 +420,7 @@ On a Mac the device card lists the GPU through Metal (backend `metal`, for examp
 CUDA or OpenCL device: the checkbox, the duty slider and *measure speed*. The kernel is
 compiled the first time the device opens (a few seconds; macOS caches it), and every hit
 is re-derived on the CPU before it is shown, as on every GPU. On an Apple M3 the GPU
-searches about 1.1M candidates/s against about 80–90k/s on its 8 CPU cores. Apple
+searches about 1.1M candidates/s against about 190k/s on its 8 CPU cores, roughly six times faster. Apple
 silicon is the verified target; Metal also enumerates the AMD and Intel GPUs of Intel
 Macs, which are untested. Apple's OpenCL is not used: it derives wrong keys on an M3. See
 the README's *Metal (macOS)* section for how the backend is built.

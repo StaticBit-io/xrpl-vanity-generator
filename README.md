@@ -216,7 +216,7 @@ no 64-bit integer unit. Every other device function is kept out of line
 every key wrong. The first open compiles for a few seconds; macOS caches the result.
 
 On an Apple M3 (10-core GPU, Release build) the CLI searches ~1.1M candidates/s on
-Metal (up to ~1.4M/s on a cool machine) against ~80–90k/s on the 8 CPU cores, and
+Metal (up to ~1.4M/s on a cool machine) against ~190k/s on the 8 CPU cores (about 6×), and
 every GPU test, including the million-key comparison with the CPU reference, passes
 with `XRPL_VANITY_REQUIRE_BACKENDS=metal`.
 
@@ -453,7 +453,7 @@ Releases tagged `app-mac-v<version>`, separate from the Windows ones, carry a si
 Differences from Windows:
 
 - The GPU is reached through Metal (see [Metal (macOS)](#metal-macos)): the device card
-  lists the Apple GPU with the same controls as a CUDA or OpenCL device, about 12 times
+  lists the Apple GPU with the same controls as a CUDA or OpenCL device, about 6 times
   the CPU rate on an M3. Apple's OpenCL is not offered: on an Apple M3 it derives wrong
   keys (every address in `GpuPipelineTests` differed from the CPU reference).
 - Seeds are sealed with AES-256-GCM under a key kept in the login Keychain

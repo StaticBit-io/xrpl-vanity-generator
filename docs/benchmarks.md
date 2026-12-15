@@ -270,17 +270,18 @@ so `2^255` would load as `0` rather than `19`.
 
 Apple M3 (8 CPU cores, 10-core GPU, 24 GB unified memory), macOS 27, .NET 10 arm64,
 Release build. Both runs search `--contains zzzz --case-sensitive` until the count is
-reached; the GPU line counts only matches the CPU reproduced.
+reached; the GPU line counts only matches the CPU reproduced. Measure on an otherwise idle
+machine: a second search running beside the CPU one halved its rate in an earlier attempt.
 
 ```bash
-dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --contains zzzz --case-sensitive --count 6 --out cpu.tsv
-dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --gpu --contains zzzz --case-sensitive --count 60 --out gpu.tsv
+dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --contains zzzz --case-sensitive --count 10 --out cpu.tsv
+dotnet src/XrplVanity.Cli/bin/Release/net10.0/XrplVanity.Cli.dll --gpu --contains zzzz --case-sensitive --count 100 --out gpu.tsv
 ```
 
 | Path | Candidates/s |
 |---|---:|
-| CPU, 8 threads | 89,765 |
-| Metal, Apple M3 GPU | 1,086,470 (consistency errors: 0) |
+| CPU, 8 threads | 190,935 |
+| Metal, Apple M3 GPU | 1,121,360 (consistency errors: 0) |
 
 The rate varies by about a fifth with the machine's thermal state: the same kernel
 measured 1.38M/s cold and 1.05–1.15M/s warm in a standalone Metal harness. Larger
