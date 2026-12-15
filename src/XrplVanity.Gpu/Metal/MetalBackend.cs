@@ -243,10 +243,21 @@ internal sealed class MetalDevice : IGpuDevice
     private readonly IntPtr _queue;
     private readonly IntPtr _library;
     private readonly Dictionary<string, MetalKernel> _kernels = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Committed command buffers not yet waited on. Not synchronized: like every
+    /// <see cref="IGpuDevice"/>, a Metal device is driven by one thread at a time (the engine's
+    /// worker), and its buffers call <see cref="Synchronize"/> from that same thread.
+    /// </summary>
     private readonly List<IntPtr> _pending = new();
     private bool _disposed;
 
-    /// <summary>Takes ownership of the retained <paramref name="device"/> handle on success.</summary>
+    /// <summary>
+    /// Compiles <paramref name="source"/>, then runs <see cref="GpuSelfTest"/>: the kernel only works
+    /// around an Apple compiler defect that was seen on an M3 (see metal_shim.h), so a device whose
+    /// compiler still gets the derivation wrong is refused here, with the reason, instead of
+    /// searching at a normal-looking rate and never matching. Takes ownership of the retained
+    /// <paramref name="device"/> handle on success.
+    /// </summary>
     internal MetalDevice(IntPtr device, GpuDeviceInfo info, string source)
     {
         _device = device;
@@ -260,10 +271,24 @@ internal sealed class MetalDevice : IGpuDevice
         try
         {
             _library = Compile(source);
+            string? mismatch = GpuSelfTest.Verify(this);
+            if (mismatch is not null)
+            {
+                throw new MetalException("self-test", $"the Metal compiler produced a kernel that derives wrong addresses on this device; it is not used. {mismatch}");
+            }
         }
         catch
         {
-            ObjC.Release(_queue);
+            try
+            {
+                Synchronize(); // nothing may still be running when the queue and pipelines go
+            }
+            catch (MetalException)
+            {
+                // Already failing; the original exception is the one to report.
+            }
+
+            ReleaseNative();
             throw;
         }
     }
@@ -373,16 +398,25 @@ internal sealed class MetalDevice : IGpuDevice
         {
             IntPtr commandBuffer = ObjC.Send(_queue, ObjC.Sel("commandBuffer"));
             IntPtr encoder = ObjC.Send(commandBuffer, ObjC.Sel("computeCommandEncoder"));
-            ObjC.SendVoid(encoder, ObjC.Sel("setComputePipelineState:"), k.Pipeline);
-            for (int i = 0; i < args.Length; i++)
+            try
             {
-                SetArg(encoder, (nuint)i, args[i]);
+                ObjC.SendVoid(encoder, ObjC.Sel("setComputePipelineState:"), k.Pipeline);
+                for (int i = 0; i < args.Length; i++)
+                {
+                    SetArg(encoder, (nuint)i, args[i]);
+                }
+
+                nuint local = Math.Min((nuint)blockSize, k.MaxThreadsPerThreadgroup);
+                nuint groups = ((nuint)threads + local - 1) / local;
+                ObjC.SendVoid(encoder, ObjC.Sel("dispatchThreadgroups:threadsPerThreadgroup:"), new ObjC.MTLSize(groups), new ObjC.MTLSize(local));
+            }
+            finally
+            {
+                // Metal asserts when an encoder is released while still encoding. On a bad argument
+                // the command buffer is ended but never committed, so nothing runs.
+                ObjC.SendVoid(encoder, ObjC.Sel("endEncoding"));
             }
 
-            nuint local = Math.Min((nuint)blockSize, k.MaxThreadsPerThreadgroup);
-            nuint groups = ((nuint)threads + local - 1) / local;
-            ObjC.SendVoid(encoder, ObjC.Sel("dispatchThreadgroups:threadsPerThreadgroup:"), new ObjC.MTLSize(groups), new ObjC.MTLSize(local));
-            ObjC.SendVoid(encoder, ObjC.Sel("endEncoding"));
             ObjC.SendVoid(commandBuffer, ObjC.Sel("commit"));
             _pending.Add(ObjC.Retain(commandBuffer));
         });
@@ -450,13 +484,20 @@ internal sealed class MetalDevice : IGpuDevice
             // Tearing down after a failed launch: the failure was already reported, or is moot.
         }
 
+        ReleaseNative();
+        ObjC.Release(_device);
+    }
+
+    /// <summary>Everything this object created; the device handle is the caller's until construction succeeds.</summary>
+    private void ReleaseNative()
+    {
         foreach (MetalKernel kernel in _kernels.Values)
         {
             ObjC.Release(kernel.Pipeline);
         }
 
+        _kernels.Clear();
         ObjC.Release(_library);
         ObjC.Release(_queue);
-        ObjC.Release(_device);
     }
 }

@@ -144,6 +144,81 @@ public sealed class MetalBackendTests
         reopened!.Dispose();
     }
 
+    private static (IntPtr Device, GpuDeviceInfo Info) FirstDevice()
+    {
+        if (!MetalBackend.TryEnumerate(out List<(IntPtr Device, GpuDeviceInfo Info)> devices, out string reason))
+        {
+            GpuTestHelper.SkipOrFail("metal", reason);
+        }
+
+        for (int i = 1; i < devices.Count; i++)
+        {
+            ObjC.Release(devices[i].Device);
+        }
+
+        return devices[0];
+    }
+
+    [Fact]
+    public void A_Kernel_That_Derives_Wrong_Addresses_Is_Refused_At_Open_With_The_Reason()
+    {
+        // A one-byte sabotage the compiler accepts: the public key prefix 0xED becomes 0xEC, so
+        // every address is wrong while the kernel runs at full speed, which is exactly the failure
+        // a miscompiling Metal compiler would produce.
+        string sabotaged = GpuKernels.ReadMetalSource().Replace("pub[0] = 0xED;", "pub[0] = 0xEC;", StringComparison.Ordinal);
+        Assert.NotEqual(GpuKernels.ReadMetalSource(), sabotaged);
+        (IntPtr device, GpuDeviceInfo info) = FirstDevice();
+
+        try
+        {
+            MetalException ex = Assert.Throws<MetalException>(() => new MetalDevice(device, info, sabotaged));
+            Assert.Equal("self-test", ex.Operation);
+            Assert.Contains($"{GpuSelfTest.Count} of {GpuSelfTest.Count} self-test addresses differ", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            ObjC.Release(device);
+        }
+
+        // The refusal leaves Metal usable, and the real kernel passes the same check.
+        Assert.True(GpuBackends.TryOpen("metal", 0, out IGpuDevice? reopened, out string reason), reason);
+        reopened!.Dispose();
+    }
+
+    [Fact]
+    public void The_Real_Kernel_Passes_The_Self_Test()
+    {
+        using IGpuDevice device = GpuTestHelper.RequireDevice("metal");
+        Assert.Null(GpuSelfTest.Verify(device));
+    }
+
+    [Fact]
+    public void The_Self_Test_Inputs_Include_The_Known_Vector_And_Are_Distinct()
+    {
+        byte[] entropies = GpuSelfTest.Entropies();
+        Assert.Equal(GpuSelfTest.Count * 16, entropies.Length);
+        Assert.Equal(XrplVanity.Core.Seed.DecodeEntropy("sEdTuRgwYiEcubPJfRJUArVyn7AXkVj"), entropies[..16]);
+        HashSet<string> distinct = new(Enumerable.Range(0, GpuSelfTest.Count).Select(i => Convert.ToHexString(entropies, i * 16, 16)));
+        Assert.Equal(GpuSelfTest.Count, distinct.Count);
+    }
+
+    [Fact]
+    public void A_Bad_Launch_Argument_Throws_And_Leaves_The_Device_Working()
+    {
+        using IGpuDevice device = GpuTestHelper.RequireDevice("metal");
+        IGpuKernel add = device.GetKernel("k_add_arrays");
+        using IGpuBuffer a = device.Alloc(16);
+
+        Assert.Throws<ArgumentException>(() => device.Launch(add, 4, 4, a, a, a, "not a kernel argument"));
+
+        // The failed encoder was ended, not left open: the next launch runs normally.
+        a.CopyFrom(GpuTestHelper.AsBytes(new uint[] { 1, 2, 3, 4 }));
+        device.Launch(add, 4, 4, a, a, a, 4);
+        byte[] result = new byte[16];
+        a.CopyTo(result);
+        Assert.Equal(new uint[] { 2, 4, 6, 8 }, GpuTestHelper.AsUInts(result));
+    }
+
     [Fact]
     public void Open_With_An_Out_Of_Range_Index_Fails_Cleanly()
     {
