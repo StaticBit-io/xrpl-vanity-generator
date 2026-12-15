@@ -58,8 +58,9 @@
 
 <h2 id="seeds">Seeds</h2>
 <p>Ein Seed gibt Zugriff auf sein Konto. Er ist überall verdeckt, bis Sie ihn anzeigen, und verbirgt sich nach 15 Sekunden oder beim Verlassen der Seite wieder. Ein kopierter Seed wird nach 30 Sekunden aus der Zwischenablage gelöscht, sofern Sie bis dahin nichts anderes kopiert haben. Beide Zeiten lassen sich in den Einstellungen ändern.</p>
-<p>Ein kopierter Seed landet weder im Windows-Zwischenablageverlauf noch in der Synchronisierung der Zwischenablage.</p>
-<p>Ergebnisse liegen in einer Datei, <code>results.dat</code>, verschlüsselt mit der Windows Data Protection API (DPAPI). Nur das Windows-Konto, das die Datei geschrieben hat, kann sie lesen, die Ergebnisse wandern also nicht auf ein anderes Konto oder einen anderen Computer. Kein Seed erscheint in einem Protokoll, einer Benachrichtigung oder dem Menü im Infobereich.</p>
+<p>Ein kopierter Seed landet weder im Windows-Zwischenablageverlauf noch in der Synchronisierung der Zwischenablage. Auf dem Mac bleibt er auf diesem Mac: Die universelle Zwischenablage gibt ihn nicht an Ihre anderen Geräte weiter.</p>
+<p>Unter Windows liegen Ergebnisse in einer Datei, <code>results.dat</code>, verschlüsselt mit der Windows Data Protection API (DPAPI). Nur das Windows-Konto, das die Datei geschrieben hat, kann sie lesen, die Ergebnisse wandern also nicht auf ein anderes Konto oder einen anderen Computer. Kein Seed erscheint in einem Protokoll, einer Benachrichtigung oder dem Menü im Infobereich.</p>
+<p>Auf dem Mac ist <code>results.dat</code> mit einem Schlüssel aus Ihrem Anmelde-Schlüsselbund versiegelt, daher kann auch dort nur Ihr Konto auf diesem Computer die Datei lesen.</p>
 <p><strong>Beim Löschen der Anwendungsdaten wird <code>results.dat</code> gelöscht, mit jedem Seed darin.</strong> Sichern Sie vorher die Seeds, die Sie behalten wollen.</p>
 
 <h2 id="qr">Wallet aufs Telefon übertragen</h2>
