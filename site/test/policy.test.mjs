@@ -98,6 +98,22 @@ test('the support page gives the address, the tracker and the common problems', 
   assert.match(text, /History is read-only/);
 });
 
+test('the support page covers the Mac as well as Windows', () => {
+  const text = decode(support.replace(/<[^>]+>/g, ' '));
+  assert.match(text, /Windows or macOS version/);
+  assert.match(text, /On Windows, the WebView2 runtime/);
+  assert.match(text, /Metal/);
+  assert.doesNotMatch(text, /another Windows account/);
+});
+
+test('the policy covers the Mac: storage, clipboard and removal', () => {
+  const text = collapse(policy);
+  assert.match(text, /for Windows and macOS/);
+  assert.match(text, /login Keychain/);
+  assert.match(text, /Universal Clipboard/);
+  assert.match(text, /On a Mac, dragging the application to the Trash also leaves its data in place/);
+});
+
 test('the support page warns a visitor never to send a seed', () => {
   assert.match(support, /never[^.]*seed/i);
 });

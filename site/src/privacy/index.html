@@ -9,21 +9,21 @@
 <!--@chrome:header-->
 <main id="main" class="prose">
 <h1>Privacy policy</h1>
-<p class="lead">XRPL Vanity, the desktop application for Windows, published by <a href="https://staticbit.io">StaticBit</a>.</p>
-<p>Last updated: 2026-11-17.</p>
+<p class="lead">XRPL Vanity, the desktop application for Windows and macOS, published by <a href="https://staticbit.io">StaticBit</a>.</p>
+<p>Last updated: 2026-12-15.</p>
 <section data-policy="summary">
 <h2>Summary</h2>
 <p>The application collects nothing, sends nothing, and has no account system. It has no network code at all: no telemetry, no analytics, no crash reporting, no update check, no licence check. Everything it produces stays on the computer that produced it, unless you move it yourself: by exporting a file, copying a seed or showing a QR code.</p>
 </section>
 <section data-policy="what-the-application-stores">
 <h2>What the application stores</h2>
-<p>Both files live in the application's own local data folder. The Settings page prints the resolved path and opens the folder on request.</p>
+<p>Both files live in the application's own local data folder; on a Mac that is <code>~/Library/Application Support/io.staticbit.vanity</code>. The Settings page prints the resolved path and opens the folder on request.</p>
 <div class="reference" role="region" aria-label="Stored files" tabindex="0">
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Contents</th><th scope="col">Protection</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>settings.json</code></th><td>Interface preferences: pattern and target drafts, thread count, GPU duty, match limit, window size, close behaviour, notification flag, clipboard and reveal timeouts, whether the first-run tutorial has been offered, and the last measured search rate per device.</td><td>Plain JSON. It holds no keys and no personal data.</td></tr>
-<tr><th scope="row"><code>results.dat</code></th><td>The generated addresses and their seeds.</td><td>Encrypted with the Windows Data Protection API (DPAPI) under <code>CurrentUser</code> scope, so only the Windows account that wrote the file can decrypt it.</td></tr>
+<tr><th scope="row"><code>results.dat</code></th><td>The generated addresses and their seeds.</td><td>On Windows, encrypted with the Windows Data Protection API (DPAPI) under <code>CurrentUser</code> scope, so only the Windows account that wrote the file can decrypt it. On macOS, encrypted with AES-GCM under a random 256-bit key kept in your login Keychain (item <code>io.staticbit.vanity</code>), so only the macOS account that holds that key can decrypt it.</td></tr>
 </tbody>
 </table>
 </div>
@@ -32,8 +32,8 @@
 </section>
 <section data-policy="clipboard">
 <h2>Clipboard</h2>
-<p>Copying a seed places it on the Windows clipboard and clears it after a delay you configure, and only if the clipboard still holds that same seed. Copying anything else in the meantime leaves your newer content alone.</p>
-<p>A copied seed stays out of Windows clipboard history and clipboard sync.</p>
+<p>Copying a seed places it on the clipboard and clears it after a delay you configure, and only if the clipboard still holds that same seed. Copying anything else in the meantime leaves your newer content alone.</p>
+<p>A copied seed stays out of Windows clipboard history and clipboard sync. On a Mac it is marked local-only, so Universal Clipboard does not pass it to your other devices.</p>
 </section>
 <section data-policy="qr-codes">
 <h2>QR codes</h2>
@@ -55,6 +55,7 @@
 <h2>Removing your data</h2>
 <p>Uninstalling removes the application and its data folder, including <code>results.dat</code> and every seed in it, and they cannot be recovered. Save the seeds you want to keep first. To delete the stored results without uninstalling, use <strong>Open folder</strong> on the Settings page and delete <code>results.dat</code> and <code>settings.json</code>.</p>
 <p>The ZIP version is not installed, and its data folder is not inside the application folder: deleting the application folder leaves <code>results.dat</code> in place. To remove its data, delete <code>%LOCALAPPDATA%\StaticBit\io.staticbit.vanity</code> as well.</p>
+<p>On a Mac, dragging the application to the Trash also leaves its data in place. To remove it, delete <code>~/Library/Application Support/io.staticbit.vanity</code>, and in Keychain Access delete the <code>io.staticbit.vanity</code> item from the login keychain.</p>
 </section>
 <section data-policy="contact">
 <h2>Contact</h2>
